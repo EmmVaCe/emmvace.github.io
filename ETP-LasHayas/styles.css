@@ -175,5 +175,10 @@ div.lh-stack.dash-skeleton{min-height:24px}
 .lh-foot > *:not(.lh-foot-x){position:relative;z-index:1}
 .lh-foot-x{position:absolute;right:0;bottom:0;height:100%;width:auto;max-width:none;z-index:0;pointer-events:none}
 .lh-updated{margin:0}
+.lh-logout{position:absolute !important;top:var(--cds-pad-lg);right:var(--cds-pad-lg);z-index:2 !important;display:inline-block;padding:10px 22px;border-radius:30px;background:#00038A;color:#fff;font-size:14px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;text-decoration:none;box-shadow:0 2px 8px rgba(0,3,138,.18)}
+.lh-logout:hover{filter:brightness(1.25)}
+.lh-logout:focus-visible{outline:2px solid #0FB1B0;outline-offset:2px}
+@media (prefers-color-scheme: dark){.lh-logout{background:#6E78FF;color:#0B0D1F}}
+@media print{.lh-logout{display:none}}
 
 @media print{.lh-card{break-inside:avoid} .lh-tip{display:none}}

@@ -86,8 +86,8 @@ export default async function middleware(request) {
   // Envío del formulario de acceso.
   if (path === '/ETP-LasHayas/login') {
     if (request.method !== 'POST') return Response.redirect(new URL('/ETP-LasHayas', url), 303);
-    const form = await request.formData();
-    if (String(form.get('user') || '') === user && String(form.get('password') || '') === pass) {
+    const form = new URLSearchParams(await request.text());
+    if ((form.get('user') || '').trim() === user.trim() && (form.get('password') || '') === pass.trim()) {
       return new Response(null, {
         status: 303,
         headers: {
