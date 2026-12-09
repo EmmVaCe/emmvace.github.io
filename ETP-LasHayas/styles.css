@@ -171,7 +171,7 @@ div.lh-stack.dash-skeleton{min-height:24px}
 .lh-logo{display:block;height:40px;width:auto;margin-bottom:var(--cds-gap-md)}
 .lh-sechead{padding-top:var(--cds-gap-lg);position:relative}
 .lh-sechead::before{content:"";position:absolute;left:0;top:0;width:96px;height:4px;border-radius:2px;background:linear-gradient(90deg,#00038A,#0A3CB0 45%,#0FB1B0)}
-.lh-foot{position:relative;overflow:hidden;min-height:180px;padding:var(--cds-pad-lg) 0 var(--cds-pad-md);display:flex;flex-direction:column;justify-content:flex-end}
+.lh-foot{position:relative;overflow:hidden;min-height:56px;margin-top:calc(-1 * var(--cds-gap-md));padding:0 0 var(--cds-pad-md);display:flex;flex-direction:column;justify-content:flex-end}
 .lh-foot > *:not(.lh-foot-x){position:relative;z-index:1}
 .lh-foot-x{position:absolute;right:0;bottom:0;height:100%;width:auto;max-width:none;z-index:0;pointer-events:none}
 .lh-updated{margin:0}

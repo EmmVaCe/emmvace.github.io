@@ -42,7 +42,7 @@ window.dash = (function () {
       state.respuestas = { status: 'ok', data: out.rows || out };
       computeCalcs();
       const upd = document.getElementById('actualizado');
-      if (upd) upd.textContent = 'Datos de Airtable consultados el ' + new Date().toLocaleString('es-MX', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Mexico_City' });
+      if (upd) upd.textContent = 'Datos de la base de datos de este ETP consultados el ' + new Date().toLocaleString('es-MX', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Mexico_City' });
     } catch (e) {
       console.error(e);
       state.respuestas = { status: 'error', data: [], message: String(e.message || e) };
