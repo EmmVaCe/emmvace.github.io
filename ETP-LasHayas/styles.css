@@ -115,7 +115,7 @@ div.lh-stack.dash-skeleton{min-height:24px}
 .lh-wleg-head{color:var(--color-fg-muted)}
 .lh-wleg-head span:nth-child(n+3){text-align:right}
 .lh-wleg-name{display:flex;align-items:center;gap:6px}
-.lh-wleg-ic{height:16px;width:auto}
+.lh-wleg-ic{height:16px;width:22px;flex:none;object-fit:contain;object-position:center}
 .lh-sw-muted{background:var(--cds-chart-grid)}
 .lh-picto{margin-bottom:var(--cds-gap-md);cursor:default}
 .lh-picto-head{display:flex;justify-content:space-between;gap:var(--cds-gap-sm);margin-bottom:4px}
