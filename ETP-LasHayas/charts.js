@@ -147,7 +147,7 @@
     el.replaceChildren();
     const rows = d.data;
     const T = makeTip(el);
-    const W = Math.max(260, el.clientWidth || 360), H = 230, m = { t: 24, r: 4, b: 30, l: 4 };
+    const W = Math.max(260, el.clientWidth || 360), H = 272, m = { t: 24, r: 4, b: 72, l: 4 };
     const x = d3.scaleBand().domain(rows.map((r) => r.enunciado)).range([m.l, W - m.r]).padding(0.25);
     const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.docentes) || 1]).range([H - m.b, m.t]);
     const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%').attr('role', 'img')
@@ -163,6 +163,16 @@
         .style('fill', 'var(--color-fg)').style('font-variant-numeric', 'tabular-nums').text(r.docentes + ' · ' + r.pct + '%');
       if (SAMR[r.enunciado]) svg.append('text').attr('x', cx).attr('y', H - m.b + 18).attr('text-anchor', 'middle').style('font-size', '12px')
         .style('font-weight', '500').style('fill', 'var(--color-fg)').text(SAMR[r.enunciado]);
+    });
+    const grupos = [['Mejora', ['Sustitución', 'Aumento']], ['Transformación', ['Modificación', 'Redefinición']]];
+    const porNivel = {}; rows.forEach((r) => { if (SAMR[r.enunciado]) porNivel[SAMR[r.enunciado]] = r.enunciado; });
+    grupos.forEach(([nombre, niveles]) => {
+      const ks = niveles.map((n) => porNivel[n]).filter(Boolean); if (!ks.length) return;
+      const x1 = d3.min(ks, (k) => x(k)) + 2, x2 = d3.max(ks, (k) => x(k) + x.bandwidth()) - 2, yb = H - m.b + 32, xm = (x1 + x2) / 2;
+      svg.append('path').attr('d', `M${x1},${yb - 7}V${yb}H${x2}V${yb - 7}M${xm},${yb}V${yb + 5}`)
+        .style('fill', 'none').style('stroke', 'var(--cds-chart-reference)').style('stroke-width', 1.5);
+      svg.append('text').attr('x', xm).attr('y', yb + 21).attr('text-anchor', 'middle').style('font-size', '13px')
+        .style('font-weight', '600').style('fill', dash.colors[0]).text(nombre);
     });
     el.appendChild(T.tip);
   });
