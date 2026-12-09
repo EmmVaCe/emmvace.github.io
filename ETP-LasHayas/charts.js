@@ -267,7 +267,7 @@
     el.appendChild(T.tip);
   });
 
-  const ICONOS_DISP = { 'PC Windows': A + 'desktop.png', 'Mac': A + 'laptop.png', 'Chromebook': A + 'laptop.png', 'iPad': A + 'tablet.png' };
+  const ICONOS_DISP = { 'Ninguno': A + 'ninguno.png', 'PC Windows': A + 'desktop.png', 'Mac': A + 'laptop.png', 'Chromebook': A + 'laptop.png', 'iPad': A + 'tablet.png' };
   dash.draw('ch_disp', (el) => {
     const d = dash.data('dispositivos'); if (!gate(el, d)) return;
     el.replaceChildren();
