@@ -182,3 +182,7 @@ div.lh-stack.dash-skeleton{min-height:24px}
 @media print{.lh-logout{display:none}}
 
 @media print{.lh-card{break-inside:avoid} .lh-tip{display:none}}
+
+.lh-notas{margin:0;padding-left:1.4em;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);max-width:75ch}
+.lh-notas a,.lh-fn{color:var(--color-fg)}
+.lh-fn{text-decoration:none;font-weight:var(--cds-font-weight-medium);padding:0 1px}
