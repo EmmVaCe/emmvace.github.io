@@ -481,6 +481,11 @@
       card.append(l, row, f); el.appendChild(card);
     });
   });
+  const textoSobre = (col) => {
+    if (!/^#[0-9a-f]{6}$/i.test(col)) return '#0B0D1F';
+    const [r, g, b] = [1, 3, 5].map((k) => parseInt(col.slice(k, k + 2), 16) / 255).map((v) => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.3 ? '#FFFFFF' : '#0B0D1F';
+  };
   const barrasComparadas = (key, colores, nota) => (el) => {
     const d = dash.data('antes_despues'); if (!gate(el, d)) return;
     el.replaceChildren();
@@ -502,7 +507,7 @@
       dist.partes.forEach((p, i) => {
         if (!p.n) return;
         const s = document.createElement('div'); s.className = 'lh-stackseg'; s.style.width = p.pct + '%'; s.style.background = colores[i];
-        if (i === 0 && colores[0].includes('muted')) s.style.color = 'var(--color-fg)';
+        s.style.color = textoSobre(colores[i]);
         if (p.pct >= 8) s.textContent = p.pct + '%';
         T.on(s, f.fase + ' · ' + p.nombre, [p.n + ' de ' + dist.n + ' docentes (' + p.pct + '%)']);
         bar.appendChild(s);

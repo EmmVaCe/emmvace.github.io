@@ -252,3 +252,4 @@ div.lh-stack.dash-skeleton{min-height:24px}
 .lh-pie-item .lh-sw{margin-top:3px}
 .lh-pie path{cursor:default}
 .lh-pie path:hover{filter:brightness(1.12)}
+.lh-ab-bar .lh-stackseg{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;overflow:hidden}
