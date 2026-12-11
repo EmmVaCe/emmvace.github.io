@@ -267,3 +267,10 @@ div.lh-stack.dash-skeleton{min-height:24px}
 .lh-mov-col-h{font-weight:var(--cds-font-weight-medium);border-left:4px solid;padding-left:8px;margin-bottom:6px}
 .lh-mov-row{display:flex;justify-content:space-between;gap:var(--cds-gap-sm);font-size:var(--cds-font-size-caption);padding:4px 0 4px 12px;border-bottom:1px solid var(--color-border-line)}
 .lh-mov-none{color:var(--color-fg-muted)}
+.lh-school{position:absolute !important;top:var(--cds-pad-lg);right:var(--cds-pad-xl);z-index:2 !important;width:124px;height:124px;border-radius:50%;box-shadow:0 4px 18px rgba(0,3,138,.16);background:#fff}
+.lh-hero{padding-right:calc(var(--cds-pad-xl) + 140px)}
+@container (max-width: 700px){.lh-school{position:static !important;width:84px;height:84px;margin-bottom:var(--cds-gap-sm)}.lh-hero{padding-right:var(--cds-pad-xl)}}
+@media print{.lh-school{box-shadow:none}}
+.lh-cmp-name{display:inline-flex;align-items:center;gap:8px}
+.lh-cmp-logo{width:30px;height:30px;border-radius:50%;flex:none;background:#fff}
+.lh-cmp-city{padding-left:38px}

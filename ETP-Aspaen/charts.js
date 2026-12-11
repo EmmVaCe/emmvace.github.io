@@ -710,7 +710,7 @@
         const tr = document.createElement('tr');
         const th = document.createElement('th'); th.scope = 'row';
         const slug = ETP.slugPorNombre[r.colegio];
-        if (slug) { const a = document.createElement('a'); a.href = '/ETP-Aspaen/' + slug; a.textContent = r.colegio; th.appendChild(a); }
+        if (slug) { const a = document.createElement('a'); a.href = '/ETP-Aspaen/' + slug; a.className = 'lh-cmp-name'; const im = document.createElement('img'); im.src = '/ETP-Aspaen/assets/logos/' + slug + '.png'; im.alt = ''; im.className = 'lh-cmp-logo'; const sp = document.createElement('span'); sp.textContent = r.colegio; a.append(im, sp); th.appendChild(a); }
         else th.textContent = r.colegio;
         const ciudad = document.createElement('span'); ciudad.className = 'lh-cmp-city'; ciudad.textContent = slug ? ETP.COLEGIOS[slug].ciudad : '';
         th.appendChild(ciudad);
