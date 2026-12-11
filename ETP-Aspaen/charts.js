@@ -163,10 +163,10 @@
       const cx = x(r.enunciado) + x.bandwidth() / 2;
       svg.append('rect').attr('x', x(r.enunciado)).attr('width', x.bandwidth()).attr('y', y(r.docentes)).attr('height', Math.max(1, y(0) - y(r.docentes)))
         .attr('rx', 3).style('fill', SAMR[r.enunciado] ? C[0] : 'var(--cds-chart-muted)')
-        .on('mousemove', (ev) => T.show(ev, (SAMR[r.enunciado] ? SAMR[r.enunciado] + ': ' : '') + r.enunciado.replace(/\.$/, ''), [r.docentes + ' docentes · ' + r.pct + '% de quienes respondieron']))
+        .on('mousemove', (ev) => T.show(ev, (SAMR[r.enunciado] ? SAMR[r.enunciado] + ': ' : '') + r.enunciado.replace(/\.$/, ''), [r.docentes ? r.docentes + (r.docentes === 1 ? ' docente · ' : ' docentes · ') + r.pct + '% de quienes respondieron' : '0 respuestas · 0%']))
         .on('mouseleave', T.hide);
       svg.append('text').attr('x', cx).attr('y', y(r.docentes) - 6).attr('text-anchor', 'middle').style('font-size', '12px')
-        .style('fill', 'var(--color-fg)').style('font-variant-numeric', 'tabular-nums').text(r.docentes + ' · ' + r.pct + '%');
+        .style('fill', 'var(--color-fg)').style('font-variant-numeric', 'tabular-nums').text(r.docentes ? r.docentes + ' · ' + r.pct + '%' : '0 respuestas · 0%');
       if (SAMR[r.enunciado]) svg.append('text').attr('x', cx).attr('y', H - m.b + 18).attr('text-anchor', 'middle').style('font-size', '12px')
         .style('font-weight', '500').style('fill', 'var(--color-fg)').text(SAMR[r.enunciado]);
     });

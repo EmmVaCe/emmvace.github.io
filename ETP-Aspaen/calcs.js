@@ -60,8 +60,8 @@ dash.calc('enunciado', {
     const orden = ['Rara vez uso herramientas tecnológicas.', 'Presento contenidos con herramientas tecnológicas.', 'Ofrezco opciones tecnológicas para tareas y proyectos.', 'Guío a los alumnos en el uso de herramientas tecnológicas.', 'Promuevo el uso tecnológico para actividades imposibles sin ellas.'];
     const rows = respuestas.filter((r) => r.rol === 'Docente' && r.enunciado_uso);
     const m = {}; rows.forEach((r) => { m[r.enunciado_uso] = (m[r.enunciado_uso] || 0) + 1; });
-    const keys = [...orden.filter((k) => m[k]), ...Object.keys(m).filter((k) => !orden.includes(k))];
-    return keys.map((k) => ({ enunciado: k, docentes: m[k], pct: Math.round(m[k] / rows.length * 100) }));
+    const keys = [...orden, ...Object.keys(m).filter((k) => !orden.includes(k))];
+    return keys.map((k) => ({ enunciado: k, docentes: m[k] || 0, pct: rows.length ? Math.round((m[k] || 0) / rows.length * 100) : 0 }));
   }
 });
 
