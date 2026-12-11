@@ -18,6 +18,9 @@ const CAMPOS = [
   'fld6mVzXdop1qONM7', 'fldOxcT4LrIGaXWWh', 'fldd7diwbG0LEfRXO', 'fldeV5igKZjyj9jkb', 'fldOCLo90mWhX74TJ',
   'fldI2tEFcqKtNS0JZ'
 ];
+// Solo para emparejar a la misma persona entre aplicaciones; nunca se devuelven.
+const NOMBRE = 'fldAOxSdqZOhq7dYa';
+const ROL = 'fldxXR2Cgsvumw1q7', COLEGIO = 'fldmXFDkX3J4PuOwS', ENUNCIADO = 'fldpOJVxzAmVMEXnJ';
 
 export default async function handler(req, res) {
   const token = process.env.ETP_AIRTABLE_TOKEN;
@@ -44,7 +47,7 @@ export default async function handler(req, res) {
       if (filtro) p.set('filterByFormula', filtro);
       p.set('returnFieldsByFieldId', 'true');
       p.set('pageSize', '100');
-      CAMPOS.forEach((f) => p.append('fields[]', f));
+      [...CAMPOS, NOMBRE].forEach((f) => p.append('fields[]', f));
       if (offset) p.set('offset', offset);
       const r = await fetch(`https://api.airtable.com/v0/${BASE_ID}/${TABLE_ID}?${p}`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -61,9 +64,38 @@ export default async function handler(req, res) {
       pages++;
     } while (offset && pages < 30);
 
+    const emparejados = emparejar(records);
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
-    res.status(200).json({ records, metadata: { totalRecordCount: records.length } });
+    res.status(200).json({ records, metadata: { totalRecordCount: records.length, emparejados } });
   } catch (e) {
     res.status(500).json({ error: { message: String(e && e.message || e) } });
   }
+}
+
+// Empareja cada respuesta de diciembre (sin rol) con la respuesta inicial de la misma persona
+// en el mismo colegio, comparando el nombre normalizado. Agrega «prev_enunciado» y borra los nombres.
+const VACIAS = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'da', 'do']);
+function tokens(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-zñ ]/g, ' ').split(/\s+/).filter((t) => t.length > 1 && !VACIAS.has(t));
+}
+function emparejar(records) {
+  const iniciales = records.filter((r) => r.cellValuesByFieldId[ROL]);
+  const usados = new Set();
+  let n = 0;
+  for (const r of records.filter((x) => !x.cellValuesByFieldId[ROL])) {
+    const c = r.cellValuesByFieldId; const t = tokens(c[NOMBRE]);
+    let mejor = null, mejorPuntos = 0;
+    for (const i of iniciales) {
+      const ci = i.cellValuesByFieldId;
+      if (ci[COLEGIO] !== c[COLEGIO] || usados.has(i.id) || !ci[ENUNCIADO]) continue;
+      const ti = tokens(ci[NOMBRE]);
+      const comunes = t.filter((x) => ti.includes(x)).length;
+      const minimo = Math.min(t.length, ti.length);
+      if (comunes >= 2 && comunes >= minimo - 1 && (t[0] === ti[0] || comunes >= 3) && (comunes > mejorPuntos || (comunes === mejorPuntos && mejor && i.createdTime > mejor.createdTime))) { mejor = i; mejorPuntos = comunes; }
+    }
+    if (mejor) { c.prev_enunciado = mejor.cellValuesByFieldId[ENUNCIADO]; usados.add(mejor.id); n++; }
+  }
+  for (const r of records) delete r.cellValuesByFieldId[NOMBRE];
+  return n;
 }
