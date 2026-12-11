@@ -1,7 +1,7 @@
 // Convierte los registros de Airtable en filas y calcula los indicadores del dashboard.
 dash.loader('respuestas', {
   fn: async ({ answer }) => {
-    const F = {fldxXR2Cgsvumw1q7:'rol',fldmXFDkX3J4PuOwS:'institucion',fld9VSSGroSZvSNAL:'niveles',fld5g7Rv1XgKj1vrR:'apple_teacher',fldmXe6uPb57HNbuv:'dispositivo_docentes',fldqMKAzecYZIOJt7:'dispositivo_docentes_del_colegio',fldUKDyquAIYiVgqu:'dispositivo_estudiantes_del_colegio',fldXGeDq9yvt0z7wr:'dispositivo_estudiantes',fldiw3awZulyf9Tfn:'calidad_internet',fldrSF5O0imvb3PJW:'uso_apple_iwork',fld9xagEIOvP3oErQ:'uso_google_workspace',fldOugB1zugdLH1Fp:'uso_microsoft_office',fldcXGWIJ5sVu6WhU:'plataformas',fldw40tglf7BGBDte:'herramienta_favorita',fldpOJVxzAmVMEXnJ:'enunciado_uso',fldLhMIgiVACUwbbV:'perfil',fldNULhlrVHtweqd6:'opinion_tecnologia',fldRIEaVBDP59UEpk:'etapa_vision',fldObsRisVLqwOI9N:'etapa_cultura',fldu8vCLrqy6IDUZb:'etapa_capacidad',fldE1W6tjm676T8P9:'etapa_equipo',fldz4D4wxmoYW57qx:'etapa_comunidad',fldm6L89I5N5kO7SO:'etapa_medicion',fldfmL0IT0dC4Ya6T:'adopcion_percibida',fld981v3ObcAcoocl:'clasificacion',fld6mVzXdop1qONM7:'fecha_recepcion',fldOxcT4LrIGaXWWh:'resumen_comentario',fldd7diwbG0LEfRXO:'acciones_sugeridas',fldeV5igKZjyj9jkb:'met_afirmaciones',fldOCLo90mWhX74TJ:'met_satisfaccion',fldI2tEFcqKtNS0JZ:'met_resumen'};
+    const F = {fldxXR2Cgsvumw1q7:'rol',fldmXFDkX3J4PuOwS:'institucion',fld9VSSGroSZvSNAL:'niveles',fld5g7Rv1XgKj1vrR:'apple_teacher',fldmXe6uPb57HNbuv:'dispositivo_docentes',fldqMKAzecYZIOJt7:'dispositivo_docentes_del_colegio',fldUKDyquAIYiVgqu:'dispositivo_estudiantes_del_colegio',fldXGeDq9yvt0z7wr:'dispositivo_estudiantes',fldiw3awZulyf9Tfn:'calidad_internet',fldrSF5O0imvb3PJW:'uso_apple_iwork',fld9xagEIOvP3oErQ:'uso_google_workspace',fldOugB1zugdLH1Fp:'uso_microsoft_office',fldcXGWIJ5sVu6WhU:'plataformas',fldw40tglf7BGBDte:'herramienta_favorita',fldpOJVxzAmVMEXnJ:'enunciado_uso',fldLhMIgiVACUwbbV:'perfil',fldNULhlrVHtweqd6:'opinion_tecnologia',fldRIEaVBDP59UEpk:'etapa_vision',fldObsRisVLqwOI9N:'etapa_cultura',fldu8vCLrqy6IDUZb:'etapa_capacidad',fldE1W6tjm676T8P9:'etapa_equipo',fldz4D4wxmoYW57qx:'etapa_comunidad',fldm6L89I5N5kO7SO:'etapa_medicion',fldfmL0IT0dC4Ya6T:'adopcion_percibida',fld981v3ObcAcoocl:'clasificacion',fld6mVzXdop1qONM7:'fecha_recepcion',fldOxcT4LrIGaXWWh:'resumen_comentario',fldd7diwbG0LEfRXO:'acciones_sugeridas',fldeV5igKZjyj9jkb:'met_afirmaciones',fldOCLo90mWhX74TJ:'met_satisfaccion',fldI2tEFcqKtNS0JZ:'met_resumen',prev_enunciado:'prev_enunciado'};
     const rows = (answer.records || []).map((r) => {
       const c = r.cellValuesByFieldId || {}; const o = { id: r.id, creado: r.createdTime };
       for (const [fid, name] of Object.entries(F)) {
@@ -283,5 +283,23 @@ dash.calc('antes_despues', {
         internet: prom(rows.map((r) => r.calidad_internet).filter((v) => v != null).map(Number))
       };
     });
+  }
+});
+
+
+// ---------- movimientos SAMR de la misma persona (inicial → diciembre) ----------
+dash.calc('movimientos', {
+  inputs: ['diciembre'],
+  fn: (dic) => {
+    const NIVELES = ['Rara vez', 'Sustitución', 'Aumento', 'Modificación', 'Redefinición'];
+    const ENUN = ['Rara vez uso herramientas tecnológicas.', 'Presento contenidos con herramientas tecnológicas.', 'Ofrezco opciones tecnológicas para tareas y proyectos.', 'Guío a los alumnos en el uso de herramientas tecnológicas.', 'Promuevo el uso tecnológico para actividades imposibles sin ellas.'];
+    const con = dic.filter((r) => r.enunciado_uso);
+    const pares = con.filter((r) => ENUN.includes(r.prev_enunciado) && ENUN.includes(r.enunciado_uso));
+    const m = {};
+    pares.forEach((r) => { const a = ENUN.indexOf(r.prev_enunciado), b = ENUN.indexOf(r.enunciado_uso); const k = a + '-' + b; m[k] ??= { de: a, a: b, desde: NIVELES[a], hacia: NIVELES[b], cambio: b - a, docentes: 0 }; m[k].docentes++; });
+    const flujos = Object.values(m).sort((x, y) => y.docentes - x.docentes || y.cambio - x.cambio);
+    const subieron = pares.filter((r) => ENUN.indexOf(r.enunciado_uso) > ENUN.indexOf(r.prev_enunciado)).length;
+    const bajaron = pares.filter((r) => ENUN.indexOf(r.enunciado_uso) < ENUN.indexOf(r.prev_enunciado)).length;
+    return [{ niveles: NIVELES, flujos, emparejados: pares.length, subieron, igual: pares.length - subieron - bajaron, bajaron, sin_par: con.length - pares.length, total_dic: con.length }];
   }
 });

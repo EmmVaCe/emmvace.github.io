@@ -459,11 +459,25 @@
     el.replaceChildren();
     const items = [
       ['Docentes que respondieron', a.docentes, b.docentes, (v) => v == null ? '—' : String(v), null],
-      ['Docentes en Transformación (SAMR)', a.transformacion_pct, b.transformacion_pct, pctFmt, 'pts'],
+
       ['Apple Teacher completado', a.apple_completado_pct, b.apple_completado_pct, pctFmt, 'pts'],
       ['Calidad de internet (1–5)', a.internet, b.internet, (v) => v == null ? '—' : d3.format('.1f')(v), '']
     ];
-    items.forEach(([lab, va, vb, fmt, unidad]) => {
+    const mv = dash.data('movimientos').data[0];
+    if (mv) {
+      const card = document.createElement('div'); card.className = 'lh-card lh-ab-kpi';
+      const l = document.createElement('div'); l.className = 'lh-kpi-label'; l.textContent = 'Subieron de nivel SAMR';
+      const row = document.createElement('div'); row.className = 'lh-ab-row';
+      const y = document.createElement('span'); y.className = 'lh-kpi-val lh-ab-b'; y.textContent = mv.emparejados ? mv.subieron : '—';
+      const de = document.createElement('span'); de.className = 'lh-ab-a'; de.textContent = mv.emparejados ? 'de ' + mv.emparejados : '';
+      row.append(y, de);
+      const f = document.createElement('div'); f.className = 'lh-kpi-foot';
+      f.textContent = mv.emparejados ? mv.igual + ' se mantuvieron · ' + mv.bajaron + ' bajaron (mismos docentes en ambas aplicaciones)' : 'Aún no hay docentes con respuesta en ambas aplicaciones';
+      card.append(l, row, f); items.splice(1, 0, card);
+    }
+    items.forEach((it) => {
+      if (it instanceof HTMLElement) { el.appendChild(it); return; }
+      const [lab, va, vb, fmt, unidad] = it;
       const card = document.createElement('div'); card.className = 'lh-card lh-ab-kpi';
       const l = document.createElement('div'); l.className = 'lh-kpi-label'; l.textContent = lab;
       const row = document.createElement('div'); row.className = 'lh-ab-row';
@@ -517,6 +531,71 @@
     if (nota) { const p = document.createElement('p'); p.className = 'lh-note lh-ab-note'; p.textContent = nota; el.appendChild(p); }
     el.appendChild(T.tip);
   };
+
+  dash.draw('ab_mov', (el) => {
+    const d = dash.data('movimientos'); if (!gate(el, d)) return;
+    const mv = d.data[0];
+    el.replaceChildren();
+    if (!mv.emparejados) { const p = document.createElement('div'); p.className = 'lh-empty'; p.textContent = 'Aún no hay docentes de este colegio con respuesta en ambas aplicaciones.'; el.appendChild(p); return; }
+    const T = makeTip(el);
+    const UP = '#0B8A5A', DOWN = '#C2410C';
+    const colDe = (c) => c > 0 ? UP : (c < 0 ? DOWN : 'var(--cds-chart-muted)');
+    // resumen
+    const res = document.createElement('div'); res.className = 'lh-mov-sum';
+    [['▲', mv.subieron, 'subieron', 'up'], ['=', mv.igual, 'se mantuvieron', 'eq'], ['▼', mv.bajaron, 'bajaron', 'down']].forEach(([ic, n, t, cls]) => {
+      const s = document.createElement('span'); s.className = 'lh-mov-pill ' + cls; s.textContent = ic + ' ' + n + ' ' + t; res.appendChild(s);
+    });
+    el.appendChild(res);
+    // flujo
+    const W = Math.max(300, el.clientWidth || 600), padL = 108, padR = 108, rowH = 46, H = mv.niveles.length * rowH + 30;
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%').attr('role', 'img')
+      .attr('aria-label', 'Movimientos SAMR: ' + mv.flujos.map((f) => f.desde + ' a ' + f.hacia + ' ' + f.docentes).join('; '));
+    const y = (i) => 26 + i * rowH + rowH / 2;
+    const x0 = padL, x1 = W - padR;
+    const salen = mv.niveles.map((_, i) => d3.sum(mv.flujos.filter((f) => f.de === i), (f) => f.docentes));
+    const llegan = mv.niveles.map((_, i) => d3.sum(mv.flujos.filter((f) => f.a === i), (f) => f.docentes));
+    const maxN = Math.max(1, d3.max(salen), d3.max(llegan));
+    const esc = (n) => n / maxN * (rowH - 10);
+    svg.append('text').attr('x', x0).attr('y', 12).attr('text-anchor', 'end').style('font-size', '12px').style('font-weight', '600').style('fill', 'var(--cds-text-secondary)').text('Inicial');
+    svg.append('text').attr('x', x1).attr('y', 12).style('font-size', '12px').style('font-weight', '600').style('fill', 'var(--cds-text-secondary)').text('Diciembre');
+    const offS = mv.niveles.map((_, i) => y(i) - esc(salen[i]) / 2), offL = mv.niveles.map((_, i) => y(i) - esc(llegan[i]) / 2);
+    [...mv.flujos].sort((p, q) => p.de - q.de || p.a - q.a).forEach((f) => {
+      const h = esc(f.docentes);
+      const ys = offS[f.de], yl = offL[f.a]; offS[f.de] += h; offL[f.a] += h;
+      const xm = (x0 + x1) / 2;
+      const path = `M${x0},${ys}C${xm},${ys} ${xm},${yl} ${x1},${yl}L${x1},${yl + h}C${xm},${yl + h} ${xm},${ys + h} ${x0},${ys + h}Z`;
+      svg.append('path').attr('d', path).style('fill', colDe(f.cambio)).style('fill-opacity', f.cambio === 0 ? 0.45 : 0.55)
+        .on('mousemove', (ev) => T.show(ev, f.desde + ' → ' + f.hacia, [f.docentes + (f.docentes === 1 ? ' docente' : ' docentes'), f.cambio > 0 ? 'Subió ' + f.cambio + (f.cambio === 1 ? ' nivel' : ' niveles') : (f.cambio < 0 ? 'Bajó ' + (-f.cambio) + (f.cambio === -1 ? ' nivel' : ' niveles') : 'Se mantuvo')]))
+        .on('mouseleave', T.hide);
+    });
+    mv.niveles.forEach((n, i) => {
+      svg.append('rect').attr('x', x0 - 6).attr('width', 6).attr('y', y(i) - Math.max(2, esc(salen[i])) / 2).attr('height', Math.max(2, esc(salen[i]))).attr('rx', 2).style('fill', i === 0 ? 'var(--cds-chart-muted)' : C[0]);
+      svg.append('rect').attr('x', x1).attr('width', 6).attr('y', y(i) - Math.max(2, esc(llegan[i])) / 2).attr('height', Math.max(2, esc(llegan[i]))).attr('rx', 2).style('fill', i === 0 ? 'var(--cds-chart-muted)' : C[0]);
+      svg.append('text').attr('x', x0 - 12).attr('y', y(i) + 4).attr('text-anchor', 'end').style('font-size', '12px').style('fill', 'var(--color-fg)').text(n + ' (' + salen[i] + ')');
+      svg.append('text').attr('x', x1 + 12).attr('y', y(i) + 4).style('font-size', '12px').style('fill', 'var(--color-fg)').text(n + ' (' + llegan[i] + ')');
+    });
+    // lista de movimientos agrupada por dirección
+    const cols = document.createElement('div'); cols.className = 'lh-mov-cols';
+    [['Subieron', (f) => f.cambio > 0, UP, mv.subieron], ['Se mantuvieron', (f) => f.cambio === 0, 'var(--cds-chart-muted)', mv.igual], ['Bajaron', (f) => f.cambio < 0, DOWN, mv.bajaron]].forEach(([titulo, test, color, n]) => {
+      const col = document.createElement('div'); col.className = 'lh-mov-col';
+      const h4 = document.createElement('div'); h4.className = 'lh-mov-col-h'; h4.style.borderColor = color; h4.textContent = titulo + ' · ' + n;
+      col.appendChild(h4);
+      const fs = mv.flujos.filter(test);
+      if (!fs.length) { const p = document.createElement('div'); p.className = 'lh-mov-row lh-mov-none'; p.textContent = 'Ningún docente'; col.appendChild(p); }
+      fs.forEach((f) => {
+        const r = document.createElement('div'); r.className = 'lh-mov-row';
+        const t = document.createElement('span'); t.textContent = f.cambio === 0 ? f.desde : f.desde + ' → ' + f.hacia;
+        const v = document.createElement('span'); v.className = 'lh-row-val'; v.textContent = f.docentes + (f.cambio ? ' · ' + (f.cambio > 0 ? '+' : '−') + Math.abs(f.cambio) : '');
+        v.title = f.docentes + (f.docentes === 1 ? ' docente' : ' docentes') + (f.cambio ? ', ' + Math.abs(f.cambio) + (Math.abs(f.cambio) === 1 ? ' nivel' : ' niveles') : '');
+        r.append(t, v); col.appendChild(r);
+      });
+      cols.appendChild(col);
+    });
+    el.appendChild(cols);
+    const ley = document.createElement('p'); ley.className = 'lh-note lh-ab-note'; ley.textContent = 'En cada fila: número de docentes y, entre los que cambiaron, cuántos niveles subieron (+) o bajaron (−).'; el.appendChild(ley);
+    if (mv.sin_par) { const p = document.createElement('p'); p.className = 'lh-note lh-ab-note'; p.textContent = mv.sin_par + (mv.sin_par === 1 ? ' docente de diciembre no tiene' : ' docentes de diciembre no tienen') + ' una respuesta inicial comparable (por ejemplo, en septiembre respondieron como liderazgo o no participaron), así que no se incluyen aquí.'; el.appendChild(p); }
+    el.appendChild(T.tip);
+  });
   dash.draw('ab_samr', barrasComparadas('samr', ['var(--cds-chart-muted)', C[2], C[3], C[1], C[0]], 'Modificación y Redefinición forman el grupo Transformación; Sustitución y Aumento, el grupo Mejora.'));
   dash.draw('ab_perfil', barrasComparadas('perfil', [C[2], C[1], C[0]]));
   dash.draw('ab_apple', barrasComparadas('apple', [C[0], C[1], 'var(--cds-chart-muted)']));
