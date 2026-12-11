@@ -16,13 +16,13 @@
     <img class="lh-logo" src="/ETP-Aspaen/assets/exa-logo.png" alt="exa">
     <h1 class="lh-title" id="titulo">Aspaen · Perfil de Tecnología Educativa</h1>
     <p class="lh-city" id="ciudad"></p>
-    <p class="lh-sub">Education Technology Profile 6.0 · respuestas recibidas del <span data-draw="f_ini" class="dash-skeleton">—</span> al <span data-draw="f_fin" class="dash-skeleton">—</span></p>
-    <p class="lh-take" id="hallazgo">Respondieron <b data-draw="t_resp" class="dash-skeleton">—</b> personas. Entre los docentes predomina el perfil <b data-draw="t_perfil" class="dash-skeleton">—</b>, y el uso más común de la tecnología es «<span data-draw="t_enun" class="dash-skeleton">—</span>»<span data-draw="t_samr" class="dash-skeleton">—</span>. Docentes que ya completaron Apple Teacher: <b data-draw="t_apple" class="dash-skeleton">—</b>.</p>
+    <p class="lh-sub">Education Technology Profile 6.0 · aplicación inicial del <span data-draw="f_ini" class="dash-skeleton">—</span> al <span data-draw="f_fin" class="dash-skeleton">—</span></p>
+    <p class="lh-take" id="hallazgo">En la aplicación inicial respondieron <b data-draw="t_resp" class="dash-skeleton">—</b> personas. Entre los docentes predomina el perfil <b data-draw="t_perfil" class="dash-skeleton">—</b>, y el uso más común de la tecnología es «<span data-draw="t_enun" class="dash-skeleton">—</span>»<span data-draw="t_samr" class="dash-skeleton">—</span>. Docentes que ya completaron Apple Teacher: <b data-draw="t_apple" class="dash-skeleton">—</b>.<span data-draw="t_dic"></span></p>
   </header>
 
   <section id="indicadores" class="lh-kpis">
     <div class="lh-card" id="kpi-respuestas">
-      <div class="lh-kpi-label">Respuestas totales</div>
+      <div class="lh-kpi-label">Respuestas (aplicación inicial)</div>
       <span class="lh-kpi-val dash-skeleton" data-draw="k_resp">—</span>
       <div class="lh-stack dash-skeleton" id="barra-respuestas" data-draw="barra_resp"></div>
       <div class="lh-kpi-foot"><i class="lh-sw lh-sw0"></i><span data-draw="k_doc" class="dash-skeleton">—</span> docentes · <i class="lh-sw lh-sw1"></i><span data-draw="k_lid" class="dash-skeleton">—</span> liderazgo</div>
@@ -48,7 +48,7 @@
   <section class="lh-sec" id="comparativo" data-only="general">
     <div class="lh-sechead">
       <h2 class="lh-h2">Comparativo por colegio</h2>
-      <p class="lh-note">Indicadores principales de cada colegio. Toca el encabezado de una columna para ordenar y el nombre de un colegio para abrir su dashboard. «Docentes en Transformación» son los que se ubican en Modificación o Redefinición del modelo SAMR<sup><a class="lh-fn" href="#notas">1</a></sup>.</p>
+      <p class="lh-note">Indicadores principales de cada colegio. Toca el encabezado de una columna para ordenar y el nombre de un colegio para abrir su dashboard. «Transformación» es el porcentaje de docentes que se ubica en Modificación o Redefinición del modelo SAMR<sup><a class="lh-fn" href="#notas">1</a></sup>.</p>
     </div>
     <div class="lh-card">
       <div class="lh-chart dash-skeleton" data-draw="ch_cmp"></div>
@@ -58,7 +58,7 @@
   <section class="lh-sec" id="docentes">
     <div class="lh-sechead">
       <h2 class="lh-h2">Docentes</h2>
-      <p class="lh-note">Cuestionario de docentes. Los porcentajes se calculan sobre los docentes que respondieron cada pregunta.</p>
+      <p class="lh-note">Cuestionario de docentes, aplicación inicial (septiembre–octubre). Los porcentajes se calculan sobre los docentes que respondieron cada pregunta.</p>
     </div>
     <div class="lh-grid">
       <div class="lh-card" id="kpi-apple">
@@ -147,10 +147,35 @@
     </div>
   </section>
 
+  <section class="lh-sec" id="antes-despues">
+    <div class="lh-sechead">
+      <h2 class="lh-h2">Docentes: antes y después</h2>
+      <p class="lh-note">Compara a los docentes de la aplicación inicial (septiembre–octubre) con los que respondieron en diciembre. Los grupos pueden no ser exactamente las mismas personas.</p>
+    </div>
+    <div class="lh-kpis" data-draw="ab_kpis"></div>
+    <div class="lh-grid lh-grid-ab">
+      <div class="lh-card" id="c-ab-samr">
+        <h3 class="lh-h2">¿Cómo usan la tecnología en clase?</h3>
+        <p class="lh-note">Distribución por nivel del modelo SAMR<sup><a class="lh-fn" href="#notas">1</a></sup>, del uso menos al más transformador.</p>
+        <div class="lh-chart dash-skeleton" data-draw="ab_samr"></div>
+      </div>
+      <div class="lh-card" id="c-ab-perfil">
+        <h3 class="lh-h2">Perfil de estilo</h3>
+        <p class="lh-note">Vacacionista en casa → Turista → Aventurero</p>
+        <div class="lh-chart dash-skeleton" data-draw="ab_perfil"></div>
+      </div>
+      <div class="lh-card" id="c-ab-apple">
+        <h3 class="lh-h2 lh-h-badge"><img class="lh-badge" src="/ETP-Aspaen/assets/distintivo-apple-teacher.png" alt="">Apple Teacher</h3>
+        <p class="lh-note">Avance en el reconocimiento Apple Teacher.</p>
+        <div class="lh-chart dash-skeleton" data-draw="ab_apple"></div>
+      </div>
+    </div>
+  </section>
+
   <section class="lh-sec" id="capacitacion">
     <div class="lh-sechead">
       <h2 class="lh-h2">Capacitación MET</h2>
-      <p class="lh-note">Experiencia con el desarrollo profesional MET, según quienes respondieron esta sección.</p>
+      <p class="lh-note">Experiencia con el desarrollo profesional MET, según los docentes que respondieron en diciembre.</p>
     </div>
     <div class="lh-grid lh-grid-met">
       <div class="lh-card" id="kpi-met">

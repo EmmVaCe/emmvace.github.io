@@ -77,6 +77,12 @@
     if (nivel) { el.append(', que corresponde al nivel '); const b = document.createElement('b'); b.textContent = nivel; el.append(b, ' del modelo SAMR'); }
   });
   dash.draw('t_apple', text('apple_completado'));
+  dash.draw('t_dic', (el) => {
+    const d = dash.data('resumen'); if (!gate(el, d)) return;
+    const n = d.data[0]?.diciembre || 0;
+    el.replaceChildren();
+    if (n) { el.append(' En diciembre respondieron '); const b = document.createElement('b'); b.textContent = n; el.append(b, n === 1 ? ' docente más, para el comparativo antes y después.' : ' docentes más, para el comparativo antes y después.'); }
+  });
   dash.draw('k_resp', text('respuestas'));
   dash.draw('k_doc', text('docentes'));
   dash.draw('k_lid', text('liderazgo'));
@@ -314,8 +320,11 @@
   });
 
   // ---------- liderazgo ----------
+  const vacioMsg = (el, msg) => { el.classList.remove('dash-skeleton'); const p = document.createElement('div'); p.className = 'lh-empty'; p.textContent = msg; el.replaceChildren(p); };
+  const SIN_LID = 'Aún no hay respuestas de liderazgo de este colegio.';
   dash.draw('ch_etapas', (el) => {
     const d = dash.data('etapas'); if (!gate(el, d)) return;
+    if (!d3.sum(d.data, (r) => r.respuestas)) return vacioMsg(el, SIN_LID);
     const stages = ['Definir', 'Desarrollar', 'Crecer'];
     bars(el, d.data.map((r) => ({
       label: r.dimension,
@@ -351,6 +360,7 @@
 
   dash.draw('ch_adop', (el) => {
     const d = dash.data('adopcion_rol'); if (!gate(el, d)) return;
+    if (!d.data.length) return vacioMsg(el, SIN_LID);
     el.replaceChildren();
     const rows = d.data;
     const T = makeTip(el);
@@ -380,6 +390,7 @@
 
   dash.draw('ch_op', (el) => {
     const d = dash.data('opinion'); if (!gate(el, d)) return;
+    if (!d.data.filter((r) => r.lideres > 0).length) return vacioMsg(el, SIN_LID);
     el.replaceChildren();
     const rows = d.data.filter((r) => r.lideres > 0);
     const W = el.clientWidth || 320, H = Math.max(240, Math.min(460, W * 0.6));
@@ -439,6 +450,72 @@
   dash.draw('ch_acciones', listaComentarios('acciones'));
   dash.draw('ch_met_com', listaComentarios('resumen', 'met_comentarios'));
 
+
+  // ---------- antes y después ----------
+  const pctFmt = (v) => v == null ? '—' : v + '%';
+  dash.draw('ab_kpis', (el) => {
+    const d = dash.data('antes_despues'); if (!gate(el, d)) return;
+    const [a, b] = d.data;
+    el.replaceChildren();
+    const items = [
+      ['Docentes que respondieron', a.docentes, b.docentes, (v) => v == null ? '—' : String(v), null],
+      ['Docentes en Transformación (SAMR)', a.transformacion_pct, b.transformacion_pct, pctFmt, 'pts'],
+      ['Apple Teacher completado', a.apple_completado_pct, b.apple_completado_pct, pctFmt, 'pts'],
+      ['Calidad de internet (1–5)', a.internet, b.internet, (v) => v == null ? '—' : d3.format('.1f')(v), '']
+    ];
+    items.forEach(([lab, va, vb, fmt, unidad]) => {
+      const card = document.createElement('div'); card.className = 'lh-card lh-ab-kpi';
+      const l = document.createElement('div'); l.className = 'lh-kpi-label'; l.textContent = lab;
+      const row = document.createElement('div'); row.className = 'lh-ab-row';
+      const x = document.createElement('span'); x.className = 'lh-ab-a'; x.textContent = fmt(va);
+      const ar = document.createElement('span'); ar.className = 'lh-ab-arrow'; ar.textContent = '→';
+      const y = document.createElement('span'); y.className = 'lh-kpi-val lh-ab-b'; y.textContent = fmt(vb);
+      row.append(x, ar, y);
+      const f = document.createElement('div'); f.className = 'lh-kpi-foot';
+      if (unidad != null && va != null && vb != null) {
+        const dlt = Math.round((vb - va) * 10) / 10;
+        const s = document.createElement('span'); s.className = 'lh-ab-delta ' + (dlt > 0 ? 'up' : (dlt < 0 ? 'down' : ''));
+        s.textContent = (dlt > 0 ? '+' : '') + (unidad === 'pts' ? Math.round(dlt) + ' pts' : d3.format('.1f')(dlt));
+        f.append(s, ' respecto a la aplicación inicial');
+      } else f.textContent = 'Inicial → diciembre';
+      card.append(l, row, f); el.appendChild(card);
+    });
+  });
+  const barrasComparadas = (key, colores, nota) => (el) => {
+    const d = dash.data('antes_despues'); if (!gate(el, d)) return;
+    el.replaceChildren();
+    if (!d.data[1][key].n) { const p = document.createElement('div'); p.className = 'lh-empty'; p.textContent = 'Aún no hay respuestas de diciembre de este colegio.'; el.appendChild(p); }
+    const T = makeTip(el);
+    const cats = d.data[0][key].partes.map((p) => p.nombre);
+    const leg = document.createElement('div'); leg.className = 'lh-legend';
+    cats.forEach((c, i) => { const s = document.createElement('span'); const sw = document.createElement('i'); sw.className = 'lh-sw'; sw.style.background = colores[i]; s.append(sw, c); leg.appendChild(s); });
+    el.appendChild(leg);
+    d.data.forEach((f) => {
+      const dist = f[key];
+      const row = document.createElement('div'); row.className = 'lh-ab-bar';
+      const head = document.createElement('div'); head.className = 'lh-picto-head';
+      const lab = document.createElement('span'); lab.className = 'lh-row-label'; lab.textContent = f.fase;
+      const n = document.createElement('span'); n.className = 'lh-row-val'; n.textContent = dist.n + ' docentes';
+      head.append(lab, n);
+      const bar = document.createElement('div'); bar.className = 'lh-stackbar';
+      if (!dist.n) bar.classList.add('lh-stackbar-empty');
+      dist.partes.forEach((p, i) => {
+        if (!p.n) return;
+        const s = document.createElement('div'); s.className = 'lh-stackseg'; s.style.width = p.pct + '%'; s.style.background = colores[i];
+        if (i === 0 && colores[0].includes('muted')) s.style.color = 'var(--color-fg)';
+        if (p.pct >= 8) s.textContent = p.pct + '%';
+        T.on(s, f.fase + ' · ' + p.nombre, [p.n + ' de ' + dist.n + ' docentes (' + p.pct + '%)']);
+        bar.appendChild(s);
+      });
+      row.append(head, bar); el.appendChild(row);
+    });
+    if (nota) { const p = document.createElement('p'); p.className = 'lh-note lh-ab-note'; p.textContent = nota; el.appendChild(p); }
+    el.appendChild(T.tip);
+  };
+  dash.draw('ab_samr', barrasComparadas('samr', ['var(--cds-chart-muted)', C[2], C[3], C[1], C[0]], 'Modificación y Redefinición forman el grupo Transformación; Sustitución y Aumento, el grupo Mejora.'));
+  dash.draw('ab_perfil', barrasComparadas('perfil', [C[2], C[1], C[0]]));
+  dash.draw('ab_apple', barrasComparadas('apple', [C[0], C[1], 'var(--cds-chart-muted)']));
+
   // ---------- capacitación MET ----------
   const metText = (field, fmt) => (el) => {
     const d = dash.data('met_resumen'); if (!gate(el, d)) return;
@@ -485,7 +562,8 @@
     el.replaceChildren();
     const cols = [
       ['respuestas', 'Respuestas', (r) => r.respuestas, (r) => r.docentes + ' docentes · ' + r.liderazgo + ' liderazgo', 'n'],
-      ['transformacion_pct', 'Docentes en Transformación', (r) => r.transformacion_pct, null, 'pct'],
+      ['transformacion_pct', 'Transformación (inicial)', (r) => r.transformacion_pct, null, 'pct'],
+      ['transformacion_dic_pct', 'Transformación (dic.)', (r) => r.transformacion_dic_pct, (r) => r.diciembre + ' docentes en dic.', 'pct'],
       ['adopcion_pct', 'Adopción percibida', (r) => r.adopcion_pct, null, 'pct'],
       ['apple_pct', 'Apple Teacher iniciado', (r) => r.apple_pct, null, 'pct'],
       ['internet', 'Internet (1–5)', (r) => r.internet, null, 'cinco'],

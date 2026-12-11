@@ -11,15 +11,21 @@ dash.loader('respuestas', {
         else if (v && typeof v === 'object') v = v.name ?? null;
         o[name] = v ?? null;
       }
+      o.fase = o.rol ? 'inicial' : 'diciembre';
+      if (!o.rol) o.rol_dic = 'Docente';
       return o;
     });
     return { rows };
   }
 });
 
+// Aplicación inicial del ETP (sep–oct, con rol) y aplicación de diciembre (docentes, sin rol).
+dash.calc('inicial', { inputs: ['respuestas'], fn: (respuestas) => respuestas.filter((r) => r.fase === 'inicial') });
+dash.calc('diciembre', { inputs: ['respuestas'], fn: (respuestas) => respuestas.filter((r) => r.fase === 'diciembre') });
+
 dash.calc('resumen', {
-  inputs: ['respuestas'],
-  fn: (respuestas) => {
+  inputs: ['inicial', 'diciembre'],
+  fn: (respuestas, dic) => {
     const doc = respuestas.filter((r) => r.rol === 'Docente');
     const lid = respuestas.filter((r) => r.rol && r.rol !== 'Docente');
     const top = (rows, k) => { const m = {}; rows.forEach((r) => { if (r[k]) m[r[k]] = (m[r[k]] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null; };
@@ -34,7 +40,7 @@ dash.calc('resumen', {
     const fechas = respuestas.map((r) => r.fecha_recepcion || r.creado).filter(Boolean).sort();
     const fmt = (s) => s ? new Date(s).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Mexico_City' }) : null;
     return [{
-      respuestas: respuestas.length, docentes: doc.length, liderazgo: lid.length,
+      respuestas: respuestas.length, docentes: doc.length, liderazgo: lid.length, diciembre: dic.length,
       internet_promedio: net.length ? Math.round(net.reduce((a, b) => a + b, 0) / net.length * 10) / 10 : null,
       adopcion_promedio_pct: adop.length ? Math.round(adop.reduce((a, b) => a + b, 0) / adop.length * 100) : null,
       apple_completado: atFin.length,
@@ -49,7 +55,7 @@ dash.calc('resumen', {
 });
 
 dash.calc('enunciado', {
-  inputs: ['respuestas'],
+  inputs: ['inicial'],
   fn: (respuestas) => {
     const orden = ['Rara vez uso herramientas tecnológicas.', 'Presento contenidos con herramientas tecnológicas.', 'Ofrezco opciones tecnológicas para tareas y proyectos.', 'Guío a los alumnos en el uso de herramientas tecnológicas.', 'Promuevo el uso tecnológico para actividades imposibles sin ellas.'];
     const rows = respuestas.filter((r) => r.rol === 'Docente' && r.enunciado_uso);
@@ -60,7 +66,7 @@ dash.calc('enunciado', {
 });
 
 dash.calc('perfil', {
-  inputs: ['respuestas'],
+  inputs: ['inicial'],
   fn: (respuestas) => {
     const orden = ['Vacacionista en casa', 'Turista', 'Aventurero'];
     const rows = respuestas.filter((r) => r.rol === 'Docente' && r.perfil);
@@ -71,7 +77,7 @@ dash.calc('perfil', {
 });
 
 dash.calc('dispositivos', {
-  inputs: ['respuestas'],
+  inputs: ['inicial'],
   fn: (respuestas) => {
     const doc = respuestas.filter((r) => r.rol === 'Docente');
     const m = {};
@@ -84,7 +90,7 @@ dash.calc('dispositivos', {
 });
 
 dash.calc('suites', {
-  inputs: ['respuestas'],
+  inputs: ['inicial'],
   fn: (respuestas) => {
     const doc = respuestas.filter((r) => r.rol === 'Docente');
     return [['Google Workspace', 'uso_google_workspace'], ['Microsoft Office', 'uso_microsoft_office'], ['Apple iWork', 'uso_apple_iwork']].map(([suite, k]) => {
@@ -95,7 +101,7 @@ dash.calc('suites', {
 });
 
 dash.calc('plataformas', {
-  inputs: ['respuestas'],
+  inputs: ['inicial'],
   fn: (respuestas) => {
     const rows = respuestas.filter((r) => r.rol === 'Docente' && r.plataformas);
     const m = {}; rows.forEach((r) => String(r.plataformas).split(' | ').forEach((p) => { m[p] = (m[p] || 0) + 1; }));
@@ -104,7 +110,7 @@ dash.calc('plataformas', {
 });
 
 dash.calc('favoritas', {
-  inputs: ['respuestas'],
+  inputs: ['inicial'],
   fn: (respuestas) => {
     const alias = {'classroom': 'Google Classroom', 'google classroom': 'Google Classroom', 'google slides': 'Google Slides', 'google presentations': 'Google Slides', 'slides': 'Google Slides', 'canva': 'Canva', 'camba educación': 'Canva', 'canva educación': 'Canva', 'canva para educación': 'Canva', 'kahoot': 'Kahoot', 'youtube': 'YouTube', 'wordwall': 'Wordwall', 'sheets': 'Google Sheets', 'chrome': 'Chrome'};
     const skip = ['no tengo', 'ninguna', 'ninguno', '', 'na', 'n/a', 'n.a.', 'no aplica', 'nada', 'ninguna en particular'];
@@ -123,7 +129,7 @@ dash.calc('favoritas', {
 });
 
 dash.calc('niveles', {
-  inputs: ['respuestas'],
+  inputs: ['inicial'],
   fn: (respuestas) => {
     const orden = ['Preescolar', 'Primaria Baja', 'Primaria Alta', 'Secundaria', 'Bachillerato', 'Carrera', 'Posgrado'];
     const m = {}; respuestas.filter((r) => r.rol === 'Docente' && r.niveles).forEach((r) => String(r.niveles).split(' | ').forEach((p) => { m[p] = (m[p] || 0) + 1; }));
@@ -133,7 +139,7 @@ dash.calc('niveles', {
 });
 
 dash.calc('etapas', {
-  inputs: ['respuestas'],
+  inputs: ['inicial'],
   fn: (respuestas) => {
     const dims = [['Visión', 'etapa_vision'], ['Cultura', 'etapa_cultura'], ['Capacidad', 'etapa_capacidad'], ['Equipo', 'etapa_equipo'], ['Comunidad', 'etapa_comunidad'], ['Medición del éxito', 'etapa_medicion']];
     const lid = respuestas.filter((r) => r.rol && r.rol !== 'Docente');
@@ -145,7 +151,7 @@ dash.calc('etapas', {
 });
 
 dash.calc('opinion', {
-  inputs: ['respuestas'],
+  inputs: ['inicial'],
   fn: (respuestas) => {
     const rows = respuestas.filter((r) => r.rol && r.rol !== 'Docente' && r.opinion_tecnologia);
     const m = {}; rows.forEach((r) => { m[r.opinion_tecnologia] = (m[r.opinion_tecnologia] || 0) + 1; });
@@ -154,7 +160,7 @@ dash.calc('opinion', {
 });
 
 dash.calc('roles', {
-  inputs: ['respuestas'],
+  inputs: ['inicial'],
   fn: (respuestas) => {
     const m = {}; respuestas.forEach((r) => { const k = r.rol || 'Sin rol'; m[k] = (m[k] || 0) + 1; });
     return Object.entries(m).sort((a, b) => b[1] - a[1]).map(([rol, personas]) => ({ rol, personas }));
@@ -162,7 +168,7 @@ dash.calc('roles', {
 });
 
 dash.calc('comentarios', {
-  inputs: ['respuestas'],
+  inputs: ['inicial'],
   fn: (respuestas) => {
     const vacio = /^(todo bien|sin comentarios?|no hay (comentarios|sugerencias)|ninguna acci[oó]n)/i;
     return respuestas.filter((r) => r.resumen_comentario && !vacio.test(String(r.resumen_comentario).trim()))
@@ -171,7 +177,7 @@ dash.calc('comentarios', {
 });
 
 dash.calc('adopcion_rol', {
-  inputs: ['respuestas'],
+  inputs: ['inicial'],
   fn: (respuestas) => {
     const m = {};
     respuestas.filter((r) => r.rol && r.rol !== 'Docente' && r.adopcion_percibida != null).forEach((r) => { (m[r.rol] ??= []).push(Number(r.adopcion_percibida)); });
@@ -219,7 +225,7 @@ dash.calc('met_comentarios', {
   fn: (respuestas) => {
     const vacio = /^(sin comentarios?|no hay (comentarios|sugerencias)|ninguna acci[oó]n)/i;
     return respuestas.filter((r) => r.met_resumen && !vacio.test(String(r.met_resumen).trim()))
-      .map((r) => ({ id: r.id, rol: r.rol, colegio: r.institucion, satisfaccion: metEtiqueta(r.met_satisfaccion) || null, nivel: metNivel(r.met_satisfaccion), resumen: r.met_resumen }));
+      .map((r) => ({ id: r.id, rol: r.rol || 'Docente', colegio: r.institucion, satisfaccion: metEtiqueta(r.met_satisfaccion) || null, nivel: metNivel(r.met_satisfaccion), resumen: r.met_resumen }));
   }
 });
 
@@ -234,12 +240,14 @@ dash.calc('comparativo', {
       const doc = rs.filter((r) => r.rol === 'Docente');
       const lid = rs.filter((r) => r.rol && r.rol !== 'Docente');
       const en = doc.filter((r) => r.enunciado_uso);
+      const enD = rs.filter((r) => r.fase === 'diciembre' && r.enunciado_uso);
       const at = doc.filter((r) => r.apple_teacher);
       const adop = prom(lid.map((r) => r.adopcion_percibida).filter((v) => v != null).map(Number));
       const net = prom(doc.map((r) => r.calidad_internet).filter((v) => v != null).map(Number));
       const met = prom(rs.map((r) => metNivel(r.met_satisfaccion)).filter((v) => v != null));
       return {
-        colegio, respuestas: rs.length, docentes: doc.length, liderazgo: lid.length,
+        colegio, respuestas: rs.filter((r) => r.fase === 'inicial').length, docentes: doc.length, liderazgo: lid.length, diciembre: rs.filter((r) => r.fase === 'diciembre').length,
+        transformacion_dic_pct: enD.length ? Math.round(enD.filter((r) => TRANSF.includes(r.enunciado_uso)).length / enD.length * 100) : null,
         transformacion_pct: en.length ? Math.round(en.filter((r) => TRANSF.includes(r.enunciado_uso)).length / en.length * 100) : null,
         adopcion_pct: adop == null ? null : Math.round(adop * 100),
         apple_pct: at.length ? Math.round(at.filter((r) => r.apple_teacher !== 'No he comenzado.').length / at.length * 100) : null,
@@ -247,5 +255,33 @@ dash.calc('comparativo', {
         met: met == null ? null : Math.round(met * 10) / 10
       };
     }).sort((a, b) => a.colegio.localeCompare(b.colegio, 'es'));
+  }
+});
+
+
+// ---------- antes y después (docentes: aplicación inicial vs. diciembre) ----------
+dash.calc('antes_despues', {
+  inputs: ['inicial', 'diciembre'],
+  fn: (inicial, dic) => {
+    const fases = [['Inicial (sep–oct)', inicial.filter((r) => r.rol === 'Docente')], ['Diciembre', dic]];
+    const SAMR = [['Rara vez', 'Rara vez uso herramientas tecnológicas.'], ['Sustitución', 'Presento contenidos con herramientas tecnológicas.'], ['Aumento', 'Ofrezco opciones tecnológicas para tareas y proyectos.'], ['Modificación', 'Guío a los alumnos en el uso de herramientas tecnológicas.'], ['Redefinición', 'Promuevo el uso tecnológico para actividades imposibles sin ellas.']];
+    const PERFIL = ['Vacacionista en casa', 'Turista', 'Aventurero'];
+    const APPLE = [['Completado', (v) => String(v).startsWith('Sí')], ['En proceso', (v) => String(v).startsWith('Empecé')], ['No ha comenzado', (v) => String(v).startsWith('No he')]];
+    const dist = (rows, key, cats) => {
+      const v = rows.filter((r) => r[key]);
+      return { n: v.length, partes: cats.map(([nombre, test]) => { const k = v.filter((r) => test(r[key])).length; return { nombre, n: k, pct: v.length ? Math.round(k / v.length * 100) : 0 }; }) };
+    };
+    const prom = (a) => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 10) / 10 : null;
+    return fases.map(([fase, rows]) => {
+      const samr = dist(rows, 'enunciado_uso', SAMR.map(([n, e]) => [n, (v) => v === e]));
+      const transf = samr.n ? Math.round((samr.partes[3].n + samr.partes[4].n) / samr.n * 100) : null;
+      const apple = dist(rows, 'apple_teacher', APPLE);
+      return {
+        fase, docentes: rows.length, samr, transformacion_pct: transf,
+        perfil: dist(rows, 'perfil', PERFIL.map((p) => [p, (v) => v === p])),
+        apple, apple_completado_pct: apple.n ? apple.partes[0].pct : null,
+        internet: prom(rows.map((r) => r.calidad_internet).filter((v) => v != null).map(Number))
+      };
+    });
   }
 });
