@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/ETP-Aspaen/:colegio(AltaMar|CartagenaDeIndias|Cerezos|Corales|GimnasioCartagena|Horizontes|Iragua|Juanambu|LaFragua|Saucara|Tacuri|Yumana)",
-      "destination": "/ETP-Aspaen/index.html"
+      "destination": "/ETP-Aspaen"
     }
   ]
 }
