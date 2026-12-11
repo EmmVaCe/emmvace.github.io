@@ -549,11 +549,44 @@
   });
   dash.draw('ch_met_afirm', (el) => {
     const d = dash.data('met_afirmaciones'); if (!gate(el, d)) return;
-    if (!d.data.length) { el.replaceChildren(); const p = document.createElement('div'); p.className = 'lh-row-label'; p.textContent = 'Aún no hay respuestas sobre la capacitación.'; el.appendChild(p); return; }
-    bars(el, d.data.map((r) => ({
-      label: r.afirmacion, segs: [{ v: r.pct, color: C[0] }], valText: r.personas + ' · ' + r.pct + '%',
-      tipLines: [r.personas + ' personas la eligieron', r.pct + '% de quienes respondieron esta sección']
-    })), 100);
+    el.replaceChildren();
+    if (!d.data.length) { const p = document.createElement('div'); p.className = 'lh-row-label'; p.textContent = 'Aún no hay respuestas sobre la capacitación.'; el.appendChild(p); return; }
+    const rows = d.data;
+    const totalMenciones = d3.sum(rows, (r) => r.personas) || 1;
+    const T = makeTip(el);
+    const wrap = document.createElement('div'); wrap.className = 'lh-pie lh-pie-stack';
+    const size = Math.max(160, Math.min(240, (el.clientWidth || 300) * 0.6));
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', `${-size / 2} ${-size / 2} ${size} ${size}`); svg.setAttribute('width', size); svg.setAttribute('height', size);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Gráfica de pastel: ' + rows.map((r) => r.afirmacion + ' ' + Math.round(r.personas / totalMenciones * 100) + '% de las menciones').join(', '));
+    const arcs = d3.pie().sort(null).value((r) => r.personas)(rows);
+    const arc = d3.arc().innerRadius(0).outerRadius(size / 2 - 2);
+    const lab = d3.arc().innerRadius(size * 0.3).outerRadius(size * 0.3);
+    const legend = document.createElement('div'); legend.className = 'lh-pie-legend';
+    const darkText = [false, true, true, false, false];
+    arcs.forEach((a, i) => {
+      const r = a.data; const color = C[i % C.length];
+      const share = Math.round(r.personas / totalMenciones * 100);
+      const lines = [r.personas + ' personas la eligieron (' + r.pct + '% de quienes respondieron)', share + '% del total de menciones'];
+      const p = document.createElementNS(ns, 'path'); p.setAttribute('d', arc(a));
+      p.style.fill = color; p.style.stroke = 'var(--color-panel)'; p.style.strokeWidth = '2';
+      T.on(p, r.afirmacion, lines); svg.appendChild(p);
+      if (share >= 7) {
+        const [x, y] = lab.centroid(a);
+        const t = document.createElementNS(ns, 'text'); t.setAttribute('x', x); t.setAttribute('y', y + 4); t.setAttribute('text-anchor', 'middle');
+        t.style.fontSize = '12px'; t.style.fontWeight = '600'; t.style.fill = darkText[i % 5] ? '#0B0D1F' : '#FFFFFF'; t.style.pointerEvents = 'none';
+        t.textContent = share + '%'; svg.appendChild(t);
+      }
+      const item = document.createElement('div'); item.className = 'lh-pie-item';
+      const sw = document.createElement('i'); sw.className = 'lh-sw'; sw.style.background = color;
+      const name = document.createElement('span'); name.textContent = r.afirmacion;
+      const val = document.createElement('span'); val.className = 'lh-row-val'; val.textContent = r.personas + ' · ' + r.pct + '%';
+      item.append(sw, name, val); T.on(item, r.afirmacion, lines); legend.appendChild(item);
+    });
+    wrap.append(svg, legend);
+    el.append(wrap, T.tip);
   });
 
   // ---------- comparativo por colegio ----------

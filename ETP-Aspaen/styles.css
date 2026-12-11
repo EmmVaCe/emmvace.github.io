@@ -243,3 +243,12 @@ div.lh-stack.dash-skeleton{min-height:24px}
 @media (prefers-color-scheme: dark){.lh-ab-delta.up{color:#4ADE9B}.lh-ab-delta.down{color:#FB923C}}
 .lh-waffle-dev{min-height:0 !important}
 .lh-waffle-dev .lh-waffle-c{min-width:0}
+.lh-pie{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--cds-gap-lg)}
+.lh-pie svg{flex:none;max-width:100%;height:auto}
+.lh-pie-legend{display:flex;flex-direction:column;gap:var(--cds-gap-sm);min-width:160px;flex:1}
+.lh-pie-stack{flex-direction:column}
+.lh-pie-stack .lh-pie-legend{width:100%}
+.lh-pie-item{display:grid;grid-template-columns:auto 1fr auto;align-items:start;gap:var(--cds-gap-sm);font-size:var(--cds-font-size-caption);cursor:default}
+.lh-pie-item .lh-sw{margin-top:3px}
+.lh-pie path{cursor:default}
+.lh-pie path:hover{filter:brightness(1.12)}
