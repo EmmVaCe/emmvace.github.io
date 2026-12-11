@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aspaen · Perfil de Tecnología Educativa</title>
+<link rel="icon" href="/ETP-Aspaen/assets/distintivo-apple-teacher.png">
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<link rel="stylesheet" href="/ETP-Aspaen/styles.css">
+</head>
+<body>
+<main id="dash-root">
+<div class="lh">
+  <header id="encabezado" class="lh-hero">
+    <img class="lh-hero-x" src="/ETP-Aspaen/assets/exa-x.png" alt="">
+    <img class="lh-logo" src="/ETP-Aspaen/assets/exa-logo.png" alt="exa">
+    <h1 class="lh-title" id="titulo">Aspaen · Perfil de Tecnología Educativa</h1>
+    <p class="lh-city" id="ciudad"></p>
+    <p class="lh-sub">Education Technology Profile 6.0 · respuestas recibidas del <span data-draw="f_ini" class="dash-skeleton">—</span> al <span data-draw="f_fin" class="dash-skeleton">—</span></p>
+    <p class="lh-take" id="hallazgo">Respondieron <b data-draw="t_resp" class="dash-skeleton">—</b> personas. Entre los docentes predomina el perfil <b data-draw="t_perfil" class="dash-skeleton">—</b>, y el uso más común de la tecnología es «<span data-draw="t_enun" class="dash-skeleton">—</span>»<span data-draw="t_samr" class="dash-skeleton">—</span>. Docentes que ya completaron Apple Teacher: <b data-draw="t_apple" class="dash-skeleton">—</b>.</p>
+  </header>
+
+  <section id="indicadores" class="lh-kpis">
+    <div class="lh-card" id="kpi-respuestas">
+      <div class="lh-kpi-label">Respuestas totales</div>
+      <span class="lh-kpi-val dash-skeleton" data-draw="k_resp">—</span>
+      <div class="lh-stack dash-skeleton" id="barra-respuestas" data-draw="barra_resp"></div>
+      <div class="lh-kpi-foot"><i class="lh-sw lh-sw0"></i><span data-draw="k_doc" class="dash-skeleton">—</span> docentes · <i class="lh-sw lh-sw1"></i><span data-draw="k_lid" class="dash-skeleton">—</span> liderazgo</div>
+    </div>
+    <div class="lh-card" id="kpi-internet">
+      <div class="lh-kpi-label">Calidad de internet (promedio, 1–5)</div>
+      <span class="lh-kpi-val dash-skeleton" data-draw="k_net">—</span>
+      <div class="lh-stars dash-skeleton" id="kpi-internet-estrellas" data-draw="k_net_stars"></div>
+      <div class="lh-kpi-foot">Calificación de los docentes</div>
+    </div>
+    <div class="lh-card" id="kpi-adopcion">
+      <div class="lh-kpi-label">Adopción percibida de la tecnología</div>
+      <span class="lh-kpi-val dash-skeleton" data-draw="k_adop">—</span>
+      <div class="lh-kpi-foot">Promedio que estima el liderazgo para los docentes de su área</div>
+    </div>
+    <div class="lh-card" id="kpi-dispositivos">
+      <div class="lh-kpi-label">Docentes con dispositivo del colegio</div>
+      <span class="lh-kpi-val dash-skeleton" data-draw="k_prov">—</span>
+      <div class="lh-kpi-foot">Del total de docentes que respondieron</div>
+    </div>
+  </section>
+
+  <section class="lh-sec" id="comparativo" data-only="general">
+    <div class="lh-sechead">
+      <h2 class="lh-h2">Comparativo por colegio</h2>
+      <p class="lh-note">Indicadores principales de cada colegio. Toca el encabezado de una columna para ordenar y el nombre de un colegio para abrir su dashboard. «Docentes en Transformación» son los que se ubican en Modificación o Redefinición del modelo SAMR<sup><a class="lh-fn" href="#notas">1</a></sup>.</p>
+    </div>
+    <div class="lh-card">
+      <div class="lh-chart dash-skeleton" data-draw="ch_cmp"></div>
+    </div>
+  </section>
+
+  <section class="lh-sec" id="docentes">
+    <div class="lh-sechead">
+      <h2 class="lh-h2">Docentes</h2>
+      <p class="lh-note">Cuestionario de docentes. Los porcentajes se calculan sobre los docentes que respondieron cada pregunta.</p>
+    </div>
+    <div class="lh-grid">
+      <div class="lh-card" id="kpi-apple">
+        <h3 class="lh-h2 lh-h-badge"><img class="lh-badge" src="/ETP-Aspaen/assets/distintivo-apple-teacher.png" alt="">Apple Teacher</h3>
+        <div class="lh-kpi-label">Docentes que ya iniciaron Apple Teacher</div>
+        <div class="lh-gauge-wrap">
+          <div class="lh-gauge dash-skeleton" id="gauge-apple" data-draw="gauge_apple"></div>
+          <span class="lh-kpi-val lh-gauge-val dash-skeleton" data-draw="k_apple">—</span>
+        </div>
+        <div class="lh-kpi-foot"><i class="lh-sw lh-sw0"></i>Completado: <span data-draw="k_apple_c" class="dash-skeleton">—</span> · <i class="lh-sw lh-sw1"></i>En proceso: <span data-draw="k_apple_p" class="dash-skeleton">—</span> · <i class="lh-sw lh-sw-muted"></i>No ha comenzado: <span data-draw="k_apple_n" class="dash-skeleton">—</span></div>
+        <div class="lh-kpi-foot">El arco va de 0 a 100% de los docentes que respondieron.</div>
+      </div>
+      <div class="lh-card" id="c-enunciado">
+        <h3 class="lh-h2">¿Cómo usan la tecnología en clase?</h3>
+        <p class="lh-note">Enunciado que mejor los describe, del uso menos al más transformador (modelo SAMR<sup><a class="lh-fn" href="#notas">1</a></sup>).</p>
+        <div class="lh-chart dash-skeleton" data-draw="ch_enunciado"></div>
+        <ul class="lh-samr">
+          <li><b>Barra gris:</b> Rara vez uso herramientas tecnológicas.</li>
+          <li><b>Sustitución:</b> Presento contenidos con herramientas tecnológicas.</li>
+          <li><b>Aumento:</b> Ofrezco opciones tecnológicas para tareas y proyectos.</li>
+          <li><b>Modificación:</b> Guío a los alumnos en el uso de herramientas tecnológicas.</li>
+          <li><b>Redefinición:</b> Promuevo el uso tecnológico para actividades imposibles sin ellas.</li>
+        </ul>
+      </div>
+      <div class="lh-card" id="c-perfil">
+        <h3 class="lh-h2">Perfil de estilo</h3>
+        <p class="lh-note">Vacacionista en casa → Turista → Aventurero</p>
+        <div class="lh-chart dash-skeleton" data-draw="ch_perfil"></div>
+      </div>
+      <div class="lh-card" id="c-dispositivos">
+        <h3 class="lh-h2">Principal dispositivo</h3>
+        <p class="lh-note">Lo que usan docentes y estudiantes, según los docentes. Cada cuadro es la respuesta de un docente.</p>
+        <div class="lh-chart dash-skeleton" data-draw="ch_disp"></div>
+      </div>
+      <div class="lh-card" id="c-suites">
+        <h3 class="lh-h2">Uso de suites de productividad</h3>
+        <p class="lh-note">Porcentaje promedio de su trabajo que hacen en cada suite. Se excluyen <span data-draw="n_excl">—</span> respuestas con valores mayores a 100 %.</p>
+        <div class="lh-chart dash-skeleton" data-draw="ch_suites"></div>
+      </div>
+      <div class="lh-card" id="c-plataformas">
+        <h3 class="lh-h2">Plataformas para gestionar la clase</h3>
+        <p class="lh-note">Selección múltiple: un docente puede usar varias. El tamaño de cada palabra indica cuántos docentes la usan.</p>
+        <div class="lh-chart dash-skeleton" data-draw="ch_plat"></div>
+      </div>
+      <div class="lh-card" id="c-favoritas">
+        <h3 class="lh-h2">Herramienta favorita para enseñar</h3>
+        <p class="lh-note">Respuesta abierta agrupada por herramienta (las 20 más mencionadas). El tamaño de cada palabra indica cuántos docentes la mencionan.</p>
+        <div class="lh-chart dash-skeleton" data-draw="ch_fav"></div>
+      </div>
+      <div class="lh-card" id="c-niveles">
+        <h3 class="lh-h2">Niveles en los que imparten</h3>
+        <p class="lh-note">Cascada: cada nivel suma sus docentes hasta el total de menciones. Es selección múltiple, así que el total cuenta menciones, no docentes: un docente puede impartir en varios niveles.</p>
+        <div class="lh-chart dash-skeleton" data-draw="ch_niv"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lh-sec" id="liderazgo">
+    <div class="lh-sechead">
+      <h2 class="lh-h2">Liderazgo</h2>
+      <p class="lh-note">Cuestionario de directores, coordinadores de área y personal administrativo.</p>
+    </div>
+    <div class="lh-grid">
+      <div class="lh-card" id="c-etapas">
+        <h3 class="lh-h2">Etapa del proyecto tecnológico por dimensión</h3>
+        <p class="lh-note">Cómo ubica el liderazgo a la escuela en cada dimensión.</p>
+        <div class="lh-legend"><span><i class="lh-sw lh-sw0"></i>Definir</span><span><i class="lh-sw lh-sw1"></i>Desarrollar</span><span><i class="lh-sw lh-sw2"></i>Crecer</span></div>
+        <div class="lh-chart dash-skeleton" data-draw="ch_etapas"></div>
+      </div>
+      <div class="lh-card" id="c-roles">
+        <h3 class="lh-h2">Quién respondió</h3>
+        <p class="lh-note">Rol en el colegio, todas las respuestas. Cada figura es una persona.</p>
+        <div class="lh-chart dash-skeleton" data-draw="ch_roles"></div>
+      </div>
+      <div class="lh-card" id="c-adopcion">
+        <h3 class="lh-h2">Adopción percibida en su área</h3>
+        <p class="lh-note">Por rol: la estimación más baja y la más alta, con el promedio marcado con una línea vertical.</p>
+        <div class="lh-legend"><span><i class="lh-sw lh-sw1"></i>Más baja</span><span><i class="lh-sw lh-sw0"></i>Más alta</span><span>| Promedio</span></div>
+        <div class="lh-chart dash-skeleton" data-draw="ch_adop"></div>
+      </div>
+      <div class="lh-card" id="c-opinion">
+        <h3 class="lh-h2">Opinión respecto a la tecnología</h3>
+        <p class="lh-note">Enunciado con el que más se identifican. El área de cada bloque es proporcional a los líderes que lo eligieron.</p>
+        <div class="lh-chart dash-skeleton" data-draw="ch_op"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lh-sec" id="capacitacion">
+    <div class="lh-sechead">
+      <h2 class="lh-h2">Capacitación MET</h2>
+      <p class="lh-note">Experiencia con el desarrollo profesional MET, según quienes respondieron esta sección.</p>
+    </div>
+    <div class="lh-grid lh-grid-met">
+      <div class="lh-card" id="kpi-met">
+        <div class="lh-kpi-label">Satisfacción con la capacitación (promedio, 1–5)</div>
+        <span class="lh-kpi-val dash-skeleton" data-draw="k_met">—</span>
+        <div class="lh-stars dash-skeleton" data-draw="k_met_stars"></div>
+        <div class="lh-kpi-foot"><b data-draw="k_met_pct" class="dash-skeleton">—</b> se declara algo o extremadamente satisfecho · <span data-draw="k_met_n" class="dash-skeleton">—</span> respuestas</div>
+      </div>
+      <div class="lh-card" id="c-met-sat">
+        <h3 class="lh-h2">¿Qué tan satisfechos están con el proceso?</h3>
+        <p class="lh-note">Número de personas en cada nivel de satisfacción.</p>
+        <div class="lh-chart dash-skeleton" data-draw="ch_met_sat"></div>
+      </div>
+      <div class="lh-card" id="c-met-afirm">
+        <h3 class="lh-h2">Lo que reconocen de su experiencia</h3>
+        <p class="lh-note">Selección múltiple: porcentaje de quienes respondieron esta sección que eligió cada afirmación.</p>
+        <div class="lh-chart dash-skeleton" data-draw="ch_met_afirm"></div>
+      </div>
+      <div class="lh-card" id="c-met-com">
+        <h3 class="lh-h2">Resumen de su retroalimentación</h3>
+        <p class="lh-note">Resumen generado con IA de lo que explican y proponen mejorar. Solo se muestran las respuestas con contenido.</p>
+        <div class="lh-chart dash-skeleton" data-draw="ch_met_com"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lh-sec" id="comentarios">
+    <div class="lh-sechead">
+      <h2 class="lh-h2">Comentarios</h2>
+      <p class="lh-note">El resumen de estos comentarios de Resúmenes y Acciones se generan con base en las respuestas obtenidas en la encuesta del ETP. Solo se muestran las respuestas que dejaron un comentario con contenido.</p>
+    </div>
+    <div class="lh-grid lh-grid-2">
+      <div class="lh-card" id="c-resumen">
+        <h3 class="lh-h2">Resumen de comentarios</h3>
+        <div class="lh-chart dash-skeleton" data-draw="ch_resumen"></div>
+      </div>
+      <div class="lh-card" id="c-acciones">
+        <h3 class="lh-h2">Acciones sugeridas</h3>
+        <div class="lh-chart dash-skeleton" data-draw="ch_acciones"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="lh-dl-wrap"><a class="lh-dl" id="btn-respuestas" href="https://sensei.s.gy/Respuestas-Aspaen" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v9h-11zM2.5 6.5h11M6.5 6.5v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Consulta Respuestas</a><a class="lh-dl lh-dl-alt" href="/ETP-Aspaen" data-only="colegio">Ver todos los colegios de Aspaen</a></div>
+  <footer class="lh-foot" id="pie">
+    <img class="lh-foot-x" src="/ETP-Aspaen/assets/exa-x-corner.png" alt="">
+    <p class="lh-note lh-updated" id="actualizado"></p>
+    <ol class="lh-notas" id="notas"><li>Modelo SAMR (Sustitución, Aumento, Modificación y Redefinición) de Ruben Puentedura. Referencia: <a href="https://www.edutopia.org/article/powerful-model-understanding-good-tech-integration/" target="_blank" rel="noopener">Edutopia, «A Powerful Model for Understanding Good Tech Integration»</a>.</li></ol>
+  </footer>
+</div>
+</main>
+
+<script src="/ETP-Aspaen/config.js"></script>
+<script src="/ETP-Aspaen/runtime.js"></script>
+<script src="/ETP-Aspaen/calcs.js"></script>
+<script src="/ETP-Aspaen/charts.js"></script>
+</body>
+</html>

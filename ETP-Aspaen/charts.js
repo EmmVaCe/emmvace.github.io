@@ -1,0 +1,545 @@
+// Dibujos del dashboard (barras, nubes, waffle, gauge, cascada, treemap, etc.).
+(function () {
+  const C = dash.colors;
+  const A = '/ETP-Aspaen/assets/';
+
+  // ---------- utilidades ----------
+  function gate(el, d) {
+    if (d.status === 'loading') { el.classList.add('dash-skeleton'); return false; }
+    el.classList.remove('dash-skeleton');
+    if (d.status !== 'ok') {
+      const p = document.createElement('div'); p.className = 'lh-err'; p.textContent = 'No se pudo cargar este dato.';
+      el.replaceChildren(p);
+      return false;
+    }
+    return true;
+  }
+  function makeTip(el) {
+    const tip = document.createElement('div'); tip.className = 'lh-tip'; tip.hidden = true;
+    const show = (ev, title, lines) => {
+      const b = document.createElement('b'); b.textContent = title;
+      tip.replaceChildren(b, ...lines.map((l) => { const d = document.createElement('div'); d.textContent = l; return d; }));
+      tip.hidden = false;
+      const rc = el.getBoundingClientRect(); let x = ev.clientX - rc.left + 12;
+      if (x + tip.offsetWidth > el.clientWidth) x = Math.max(0, ev.clientX - rc.left - tip.offsetWidth - 12);
+      tip.style.left = x + 'px'; tip.style.top = (ev.clientY - rc.top + 12) + 'px';
+    };
+    const hide = () => { tip.hidden = true; };
+    return { tip, show, hide, on(node, title, lines) { node.addEventListener('mousemove', (ev) => show(ev, title, lines)); node.addEventListener('mouseleave', hide); } };
+  }
+  function bars(el, items, max) {
+    el.replaceChildren();
+    const T = makeTip(el);
+    items.forEach((it) => {
+      const row = document.createElement('div'); row.className = 'lh-row';
+      const lab = document.createElement('div'); lab.className = 'lh-row-label'; lab.textContent = it.label;
+      const val = document.createElement('div'); val.className = 'lh-row-val'; val.textContent = it.valText;
+      const tr = document.createElement('div'); tr.className = 'lh-track';
+      it.segs.forEach((s) => { const b = document.createElement('div'); b.className = 'lh-bar'; b.style.width = (max ? s.v / max * 100 : 0) + '%'; b.style.background = s.color; tr.appendChild(b); });
+      row.append(lab, val, tr);
+      T.on(row, it.label, it.tipLines);
+      el.appendChild(row);
+    });
+    el.appendChild(T.tip);
+  }
+  function simple(id, labelKey, valKey, opts = {}) {
+    return (el) => {
+      const d = dash.data(id); if (!gate(el, d)) return;
+      const max = opts.max ?? d3.max(d.data, (r) => r[valKey]) ?? 0;
+      bars(el, d.data.map((r) => ({
+        label: String(r[labelKey]),
+        segs: [{ v: r[valKey], color: C[0] }],
+        valText: opts.valFmt ? opts.valFmt(r) : String(r[valKey]),
+        tipLines: opts.tip ? opts.tip(r) : [String(r[valKey])]
+      })), max);
+    };
+  }
+  const text = (field, fmt) => (el) => {
+    const d = dash.data('resumen'); if (!gate(el, d)) return;
+    const v = d.data[0]?.[field]; el.textContent = v == null ? '—' : (fmt ? fmt(v) : String(v));
+  };
+
+  document.querySelectorAll('.lh-sw0').forEach((e) => { e.style.background = C[0]; });
+  document.querySelectorAll('.lh-sw1').forEach((e) => { e.style.background = C[1]; });
+  document.querySelectorAll('.lh-sw2').forEach((e) => { e.style.background = C[2]; });
+
+  // ---------- textos ----------
+  const SAMR = {'Presento contenidos con herramientas tecnológicas.': 'Sustitución', 'Ofrezco opciones tecnológicas para tareas y proyectos.': 'Aumento', 'Guío a los alumnos en el uso de herramientas tecnológicas.': 'Modificación', 'Promuevo el uso tecnológico para actividades imposibles sin ellas.': 'Redefinición'};
+  dash.draw('f_ini', text('fecha_inicio'));
+  dash.draw('f_fin', text('fecha_fin'));
+  dash.draw('t_resp', text('respuestas'));
+  dash.draw('t_perfil', text('perfil_top'));
+  dash.draw('t_enun', text('enunciado_top', (v) => String(v).replace(/\.$/, '')));
+  dash.draw('t_samr', (el) => {
+    const d = dash.data('resumen'); if (!gate(el, d)) return;
+    const nivel = SAMR[d.data[0]?.enunciado_top];
+    el.replaceChildren();
+    if (nivel) { el.append(', que corresponde al nivel '); const b = document.createElement('b'); b.textContent = nivel; el.append(b, ' del modelo SAMR'); }
+  });
+  dash.draw('t_apple', text('apple_completado'));
+  dash.draw('k_resp', text('respuestas'));
+  dash.draw('k_doc', text('docentes'));
+  dash.draw('k_lid', text('liderazgo'));
+  dash.draw('k_net', text('internet_promedio', (v) => d3.format('.1f')(v)));
+  dash.draw('k_adop', text('adopcion_promedio_pct', (v) => v + '%'));
+  dash.draw('k_apple', text('apple_iniciado_pct', (v) => v + '%'));
+  dash.draw('k_apple_c', text('apple_completado'));
+  dash.draw('k_apple_p', text('apple_en_proceso'));
+  dash.draw('k_apple_n', text('apple_no_comenzado'));
+  dash.draw('k_prov', text('prov_colegio_pct', (v) => v + '%'));
+  dash.draw('n_excl', text('suite_excluidas'));
+
+  // ---------- indicadores ----------
+  dash.draw('barra_resp', (el) => {
+    const d = dash.data('resumen'); if (!gate(el, d)) return;
+    const r = d.data[0] || {};
+    const groups = [['Docentes', r.docentes || 0, C[0]], ['Liderazgo', r.liderazgo || 0, C[1]]];
+    const total = d3.sum(groups, (g) => g[1]) || 1;
+    el.replaceChildren();
+    const T = makeTip(el);
+    const bar = document.createElement('div'); bar.className = 'lh-stackbar';
+    groups.forEach(([name, n, color]) => {
+      const s = document.createElement('div'); s.className = 'lh-stackseg'; s.style.width = (n / total * 100) + '%'; s.style.background = color;
+      T.on(s, name, [n + ' de ' + total + ' respuestas (' + Math.round(n / total * 100) + '%)']);
+      bar.appendChild(s);
+    });
+    el.append(bar, T.tip);
+    el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'Barra apilada: ' + groups.map((g) => g[0] + ' ' + g[1]).join(', '));
+  });
+
+  dash.draw('k_net_stars', (el) => {
+    const d = dash.data('resumen'); if (!gate(el, d)) return;
+    const v = d.data[0]?.internet_promedio;
+    if (v == null) { el.textContent = '—'; return; }
+    const base = document.createElement('span'); base.className = 'lh-stars-base'; base.textContent = '★★★★★';
+    const fill = document.createElement('span'); fill.className = 'lh-stars-fill'; fill.textContent = '★★★★★';
+    fill.style.color = C[0]; fill.style.width = Math.max(0, Math.min(1, v / 5)) * 100 + '%';
+    el.replaceChildren(base, fill);
+    el.setAttribute('role', 'img'); el.setAttribute('aria-label', d3.format('.1f')(v) + ' de 5 estrellas');
+  });
+
+  dash.draw('gauge_apple', (el) => {
+    const d = dash.data('resumen'); if (!gate(el, d)) return;
+    const r = d.data[0] || {};
+    const segs = [[r.apple_completado || 0, C[0]], [r.apple_en_proceso || 0, C[1]]];
+    const total = (r.apple_completado || 0) + (r.apple_en_proceso || 0) + (r.apple_no_comenzado || 0) || 1;
+    el.replaceChildren();
+    const W = 220, H = 124, R = 100, w = 18;
+    const svg = d3.select(el).append('svg').attr('viewBox', `${-W / 2} ${-R - 6} ${W} ${H}`).attr('width', '100%').attr('role', 'img')
+      .attr('aria-label', 'Medidor: ' + Math.round(((r.apple_completado || 0) + (r.apple_en_proceso || 0)) / total * 100) + '% de los docentes ya iniciaron Apple Teacher');
+    const arc = d3.arc().innerRadius(R - w).outerRadius(R).cornerRadius(2);
+    const a0 = -Math.PI / 2, a1 = Math.PI / 2, span = a1 - a0;
+    svg.append('path').attr('d', arc({ startAngle: a0, endAngle: a1 })).style('fill', 'var(--cds-chart-grid)');
+    let acc = a0;
+    segs.forEach(([n, color]) => {
+      if (!n) return;
+      const end = acc + span * n / total;
+      svg.append('path').attr('d', arc({ startAngle: acc, endAngle: Math.max(end, acc + 0.02) })).style('fill', color);
+      acc = end;
+    });
+    [['0%', a0], ['100%', a1]].forEach(([t, a]) => svg.append('text').attr('x', Math.sin(a) * (R - w / 2)).attr('y', 16).attr('text-anchor', 'middle')
+      .style('font-size', '11px').style('fill', 'var(--cds-text-secondary)').text(t));
+  });
+
+  // ---------- docentes ----------
+  dash.draw('ch_enunciado', (el) => {
+    const d = dash.data('enunciado'); if (!gate(el, d)) return;
+    el.replaceChildren();
+    const rows = d.data;
+    const T = makeTip(el);
+    const W = Math.max(260, el.clientWidth || 360), H = 272, m = { t: 24, r: 4, b: 72, l: 4 };
+    const x = d3.scaleBand().domain(rows.map((r) => r.enunciado)).range([m.l, W - m.r]).padding(0.25);
+    const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.docentes) || 1]).range([H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%').attr('role', 'img')
+      .attr('aria-label', 'Barras verticales: ' + rows.map((r) => (SAMR[r.enunciado] || r.enunciado) + ' ' + r.docentes).join(', '));
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', H - m.b).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-axis)');
+    rows.forEach((r) => {
+      const cx = x(r.enunciado) + x.bandwidth() / 2;
+      svg.append('rect').attr('x', x(r.enunciado)).attr('width', x.bandwidth()).attr('y', y(r.docentes)).attr('height', Math.max(1, y(0) - y(r.docentes)))
+        .attr('rx', 3).style('fill', SAMR[r.enunciado] ? C[0] : 'var(--cds-chart-muted)')
+        .on('mousemove', (ev) => T.show(ev, (SAMR[r.enunciado] ? SAMR[r.enunciado] + ': ' : '') + r.enunciado.replace(/\.$/, ''), [r.docentes + ' docentes · ' + r.pct + '% de quienes respondieron']))
+        .on('mouseleave', T.hide);
+      svg.append('text').attr('x', cx).attr('y', y(r.docentes) - 6).attr('text-anchor', 'middle').style('font-size', '12px')
+        .style('fill', 'var(--color-fg)').style('font-variant-numeric', 'tabular-nums').text(r.docentes + ' · ' + r.pct + '%');
+      if (SAMR[r.enunciado]) svg.append('text').attr('x', cx).attr('y', H - m.b + 18).attr('text-anchor', 'middle').style('font-size', '12px')
+        .style('font-weight', '500').style('fill', 'var(--color-fg)').text(SAMR[r.enunciado]);
+    });
+    const grupos = [['Mejora', ['Sustitución', 'Aumento']], ['Transformación', ['Modificación', 'Redefinición']]];
+    const porNivel = {}; rows.forEach((r) => { if (SAMR[r.enunciado]) porNivel[SAMR[r.enunciado]] = r.enunciado; });
+    grupos.forEach(([nombre, niveles]) => {
+      const ks = niveles.map((n) => porNivel[n]).filter(Boolean); if (!ks.length) return;
+      const x1 = d3.min(ks, (k) => x(k)) + 2, x2 = d3.max(ks, (k) => x(k) + x.bandwidth()) - 2, yb = H - m.b + 32, xm = (x1 + x2) / 2;
+      svg.append('path').attr('d', `M${x1},${yb - 7}V${yb}H${x2}V${yb - 7}M${xm},${yb}V${yb + 5}`)
+        .style('fill', 'none').style('stroke', 'var(--cds-chart-reference)').style('stroke-width', 1.5);
+      svg.append('text').attr('x', xm).attr('y', yb + 21).attr('text-anchor', 'middle').style('font-size', '13px')
+        .style('font-weight', '600').style('fill', dash.colors[0]).text(nombre);
+    });
+    el.appendChild(T.tip);
+  });
+
+  const ICONOS_PERFIL = { 'Vacacionista en casa': A + 'perfil-vacacionista.png', 'Turista': A + 'perfil-turista.png', 'Aventurero': A + 'perfil-aventurero.png' };
+  const perfilBars = simple('perfil', 'perfil', 'docentes', { valFmt: (r) => r.docentes + ' · ' + r.pct + '%', tip: (r) => [r.docentes + ' docentes', r.pct + '% de quienes respondieron'] });
+  dash.draw('ch_perfil', (el) => {
+    perfilBars(el);
+    const d = dash.data('perfil'); if (d.status !== 'ok') return;
+    el.querySelectorAll('.lh-row').forEach((row, i) => {
+      const src = ICONOS_PERFIL[d.data[i]?.perfil]; if (!src) return;
+      const img = document.createElement('img'); img.src = src; img.alt = d.data[i].perfil; img.className = 'lh-ic';
+      row.classList.add('lh-row-ic'); row.prepend(img);
+    });
+  });
+
+  const ICONOS_SUITE = { 'Google Workspace': A + 'google.png', 'Microsoft Office': A + 'microsoft.png', 'Apple iWork': A + 'apple.png' };
+  const suitesBars = simple('suites', 'suite', 'promedio_pct', { max: 100, valFmt: (r) => r.promedio_pct + '%', tip: (r) => ['Uso promedio: ' + r.promedio_pct + '%', 'Promedio de ' + r.docentes + ' docentes'] });
+  dash.draw('ch_suites', (el) => {
+    suitesBars(el);
+    const d = dash.data('suites'); if (d.status !== 'ok') return;
+    el.querySelectorAll('.lh-row').forEach((row, i) => {
+      const src = ICONOS_SUITE[d.data[i]?.suite]; if (!src) return;
+      const img = document.createElement('img'); img.src = src; img.alt = d.data[i].suite; img.className = 'lh-logo';
+      row.classList.add('lh-row-logo'); row.prepend(img);
+    });
+  });
+
+  const nube = (id, key, lines) => (el) => {
+    const d = dash.data(id); if (!gate(el, d)) return;
+    el.replaceChildren();
+    const cloud = document.createElement('div'); cloud.className = 'lh-cloud';
+    const T = makeTip(el);
+    const rows = d.data.filter((r) => r[key]);
+    const max = d3.max(rows, (r) => r.docentes) || 1;
+    const size = d3.scaleSqrt().domain([1, max]).range([14, Math.max(24, Math.min(44, el.clientWidth / 11))]);
+    const arranged = [];
+    rows.forEach((r, i) => { if (i % 2) arranged.push(r); else arranged.unshift(r); });
+    arranged.forEach((r) => {
+      const w = document.createElement('span'); w.className = 'lh-word'; w.textContent = r[key];
+      w.style.fontSize = size(r.docentes) + 'px';
+      w.style.color = C[rows.indexOf(r) % C.length];
+      w.style.fontWeight = r.docentes === max ? '700' : (r.docentes >= max / 3 ? '500' : '400');
+      T.on(w, r[key], lines(r));
+      cloud.appendChild(w);
+    });
+    el.append(cloud, T.tip);
+    const avail = cloud.clientWidth - 8;
+    cloud.querySelectorAll('.lh-word').forEach((w) => {
+      const ww = w.getBoundingClientRect().width;
+      if (avail > 0 && ww > avail) w.style.fontSize = Math.max(12, parseFloat(w.style.fontSize) * avail / ww) + 'px';
+    });
+  };
+  dash.draw('ch_plat', nube('plataformas', 'plataforma', (r) => [r.docentes + ' docentes', r.pct + '% de quienes respondieron']));
+  dash.draw('ch_fav', nube('favoritas', 'herramienta', (r) => [r.docentes + (r.docentes === 1 ? ' docente la menciona' : ' docentes la mencionan')]));
+
+  dash.draw('ch_niv', (el) => {
+    const d = dash.data('niveles'); if (!gate(el, d)) return;
+    el.replaceChildren();
+    const rows = d.data.filter((r) => r.docentes > 0);
+    const total = d3.sum(rows, (r) => r.docentes) || 1;
+    const T = makeTip(el);
+    const W = Math.max(260, el.clientWidth || 360), H = 240, m = { t: 22, r: 8, b: 44, l: 34 };
+    const steps = []; let acc = 0;
+    rows.forEach((r) => { steps.push({ label: r.nivel, from: acc, to: acc + r.docentes, n: r.docentes, total: false }); acc += r.docentes; });
+    steps.push({ label: 'Total', from: 0, to: acc, n: acc, total: true });
+    const x = d3.scaleBand().domain(steps.map((s) => s.label)).range([m.l, W - m.r]).padding(0.25);
+    const y = d3.scaleLinear().domain([0, acc || 1]).nice().range([H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%').attr('role', 'img')
+      .attr('aria-label', 'Gráfica de cascada: ' + steps.map((s) => s.label + ' ' + s.n).join(', '));
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)))
+      .call((g) => g.select('.domain').remove()).call((g) => g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'))
+      .call((g) => g.selectAll('text').style('fill', 'var(--cds-text-secondary)').style('font-size', '12px'));
+    steps.forEach((s, i) => {
+      const g = svg.append('g');
+      g.append('rect').attr('x', x(s.label)).attr('width', x.bandwidth()).attr('y', y(s.to)).attr('height', Math.max(1, y(s.from) - y(s.to)))
+        .attr('rx', 3).style('fill', s.total ? C[0] : C[1])
+        .on('mousemove', (ev) => T.show(ev, s.label, s.total ? [s.n + ' menciones en total', 'Suma de todos los niveles'] : ['+' + s.n + ' docentes imparten aquí', Math.round(s.n / total * 100) + '% de las menciones · acumulado ' + s.to]))
+        .on('mouseleave', T.hide);
+      g.append('text').attr('x', x(s.label) + x.bandwidth() / 2).attr('y', y(s.to) - 5).attr('text-anchor', 'middle')
+        .style('font-size', '12px').style('fill', 'var(--color-fg)').style('font-variant-numeric', 'tabular-nums').text(s.total ? s.n : '+' + s.n);
+      if (i < steps.length - 1 && !s.total) {
+        svg.append('line').attr('x1', x(s.label) + x.bandwidth()).attr('x2', x(steps[i + 1].label)).attr('y1', y(s.to)).attr('y2', y(s.to))
+          .style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '3 3');
+      }
+    });
+    steps.forEach((s) => {
+      const t = svg.append('text').attr('x', x(s.label) + x.bandwidth() / 2).attr('y', H - m.b + 16).attr('text-anchor', 'middle')
+        .style('font-size', '12px').style('fill', 'var(--cds-text-secondary)');
+      s.label.split(' ').forEach((p, k) => t.append('tspan').attr('x', x(s.label) + x.bandwidth() / 2).attr('dy', k ? 13 : 0).text(p));
+    });
+    el.appendChild(T.tip);
+  });
+
+  const ICONOS_DISP = { 'Ninguno': A + 'ninguno.png', 'PC Windows': A + 'desktop.png', 'Mac': A + 'laptop.png', 'Chromebook': A + 'laptop.png', 'iPad': A + 'tablet.png' };
+  dash.draw('ch_disp', (el) => {
+    const d = dash.data('dispositivos'); if (!gate(el, d)) return;
+    el.replaceChildren();
+    const orden = ['Chromebook', 'PC Windows', 'iPad', 'Mac', 'Ninguno'];
+    const idx = (v) => { const i = orden.indexOf(v); return i < 0 ? 99 : i; };
+    const rows = [...d.data].sort((a, b) => idx(a.dispositivo) - idx(b.dispositivo));
+    const color = (r, i) => r.dispositivo === 'Ninguno' ? 'var(--cds-chart-muted)' : C[i % C.length];
+    const T = makeTip(el);
+    const grids = document.createElement('div'); grids.className = 'lh-wgrids';
+    [['docentes', 'Docentes', A + 'docentes.png'], ['estudiantes', 'Estudiantes', A + 'estudiantes.png']].forEach(([k, titulo, icon]) => {
+      const total = d3.sum(rows, (r) => r[k]) || 1;
+      const col = document.createElement('div');
+      const h = document.createElement('div'); h.className = 'lh-row-label lh-wtitle';
+      const hic = document.createElement('img'); hic.className = 'lh-wtitle-ic'; hic.alt = ''; hic.src = icon;
+      const ht = document.createElement('span'); ht.textContent = titulo;
+      h.append(hic, ht);
+      const g = document.createElement('div'); g.className = 'lh-waffle lh-waffle-dev';
+      g.setAttribute('role', 'img'); g.setAttribute('aria-label', titulo + ': ' + rows.map((r) => r.dispositivo + ' ' + r[k]).join(', '));
+      rows.forEach((r, i) => {
+        for (let n = 0; n < r[k]; n++) {
+          const c = document.createElement('span'); c.className = 'lh-waffle-c'; c.style.background = color(r, i);
+          T.on(c, r.dispositivo + ' · ' + titulo.toLowerCase(), [r[k] + ' de ' + total + ' (' + Math.round(r[k] / total * 100) + '%)']);
+          g.appendChild(c);
+        }
+      });
+      col.append(h, g); grids.appendChild(col);
+    });
+    const legend = document.createElement('div'); legend.className = 'lh-wlegend';
+    const hd = document.createElement('div'); hd.className = 'lh-wleg-row lh-wleg-head';
+    ['', '', 'Doc.', 'Est.'].forEach((t) => { const s = document.createElement('span'); s.textContent = t; hd.appendChild(s); });
+    legend.appendChild(hd);
+    rows.forEach((r, i) => {
+      const row = document.createElement('div'); row.className = 'lh-wleg-row';
+      const sw = document.createElement('i'); sw.className = 'lh-sw'; sw.style.background = color(r, i);
+      const name = document.createElement('span'); name.className = 'lh-wleg-name';
+      const src = ICONOS_DISP[r.dispositivo];
+      if (src) { const im = document.createElement('img'); im.src = src; im.alt = ''; im.className = 'lh-wleg-ic'; name.appendChild(im); }
+      name.appendChild(document.createTextNode(r.dispositivo));
+      const a = document.createElement('span'); a.className = 'lh-row-val'; a.textContent = r.docentes;
+      const b = document.createElement('span'); b.className = 'lh-row-val'; b.textContent = r.estudiantes;
+      row.append(sw, name, a, b); legend.appendChild(row);
+    });
+    el.append(grids, legend, T.tip);
+  });
+
+  // ---------- liderazgo ----------
+  dash.draw('ch_etapas', (el) => {
+    const d = dash.data('etapas'); if (!gate(el, d)) return;
+    const stages = ['Definir', 'Desarrollar', 'Crecer'];
+    bars(el, d.data.map((r) => ({
+      label: r.dimension,
+      segs: stages.map((s, i) => ({ v: r[s], color: C[i] })),
+      valText: r.respuestas + ' resp.',
+      tipLines: stages.map((s) => s + ': ' + r[s] + (r.respuestas ? ' (' + Math.round(r[s] / r.respuestas * 100) + '%)' : ''))
+    })), d3.max(d.data, (r) => r.respuestas) || 0);
+  });
+
+  const PERSONAS = [A + 'persona-navy.png', A + 'persona-teal.png', A + 'persona-sky.png', A + 'persona-petrol.png'];
+  dash.draw('ch_roles', (el) => {
+    const d = dash.data('roles'); if (!gate(el, d)) return;
+    el.replaceChildren();
+    const rows = d.data.filter((r) => r.personas > 0);
+    const total = d3.sum(rows, (r) => r.personas) || 1;
+    const T = makeTip(el);
+    rows.forEach((r, i) => {
+      const pct = Math.round(r.personas / total * 100);
+      const row = document.createElement('div'); row.className = 'lh-picto';
+      const head = document.createElement('div'); head.className = 'lh-picto-head';
+      const lab = document.createElement('span'); lab.className = 'lh-row-label'; lab.textContent = r.rol;
+      const val = document.createElement('span'); val.className = 'lh-row-val'; val.textContent = r.personas + ' · ' + pct + '%';
+      head.append(lab, val);
+      const icons = document.createElement('div'); icons.className = 'lh-picto-icons';
+      icons.setAttribute('role', 'img'); icons.setAttribute('aria-label', r.personas + ' ' + r.rol);
+      for (let k = 0; k < r.personas; k++) { const im = document.createElement('img'); im.src = PERSONAS[i % PERSONAS.length]; im.alt = ''; im.className = 'lh-picto-ic'; icons.appendChild(im); }
+      T.on(row, r.rol, [r.personas + ' respuestas · ' + pct + '% del total']);
+      row.append(head, icons);
+      el.appendChild(row);
+    });
+    el.appendChild(T.tip);
+  });
+
+  dash.draw('ch_adop', (el) => {
+    const d = dash.data('adopcion_rol'); if (!gate(el, d)) return;
+    el.replaceChildren();
+    const rows = d.data;
+    const T = makeTip(el);
+    const W = Math.max(260, el.clientWidth || 360), rowH = 66, m = { t: 8, r: 20, b: 26, l: 20 };
+    const H = m.t + rows.length * rowH + m.b;
+    const x = d3.scaleLinear().domain([0, 100]).range([m.l, W - m.r]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%').attr('role', 'img')
+      .attr('aria-label', 'Dumbbell: ' + rows.map((r) => r.rol + ' de ' + r.minimo + '% a ' + r.maximo + '%, promedio ' + r.promedio + '%').join('; '));
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues([0, 25, 50, 75, 100]).tickFormat((v) => v + '%').tickSize(-(H - m.b - m.t)))
+      .call((g) => g.select('.domain').remove()).call((g) => g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'))
+      .call((g) => g.selectAll('text').style('fill', 'var(--cds-text-secondary)').style('font-size', '12px'));
+    rows.forEach((r, i) => {
+      const y0 = m.t + i * rowH, cy = y0 + 36;
+      const g = svg.append('g').on('mousemove', (ev) => T.show(ev, r.rol, ['De ' + r.minimo + '% a ' + r.maximo + '% · promedio ' + r.promedio + '%', r.lideres + ' líderes'])).on('mouseleave', T.hide);
+      g.append('rect').attr('x', 0).attr('y', y0).attr('width', W).attr('height', rowH).style('fill', 'transparent');
+      g.append('text').attr('x', m.l).attr('y', y0 + 14).style('font-size', '13px').style('fill', 'var(--color-fg)').text(r.rol + ' (' + r.lideres + ')');
+      g.append('line').attr('x1', x(r.minimo)).attr('x2', x(r.maximo)).attr('y1', cy).attr('y2', cy).style('stroke', 'var(--cds-chart-muted)').style('stroke-width', 4).style('stroke-linecap', 'round');
+      g.append('circle').attr('cx', x(r.minimo)).attr('cy', cy).attr('r', 7).style('fill', C[1]);
+      g.append('circle').attr('cx', x(r.maximo)).attr('cy', cy).attr('r', 7).style('fill', C[0]);
+      g.append('line').attr('x1', x(r.promedio)).attr('x2', x(r.promedio)).attr('y1', cy - 9).attr('y2', cy + 9).style('stroke', 'var(--color-fg)').style('stroke-width', 2);
+      const lbl = (v) => g.append('text').attr('x', x(v)).attr('y', cy + 22).attr('text-anchor', v >= 92 ? 'end' : (v <= 8 ? 'start' : 'middle'))
+        .style('font-size', '11px').style('fill', 'var(--cds-text-secondary)').text(v + '%');
+      lbl(r.minimo); if (r.maximo - r.minimo >= 8) lbl(r.maximo);
+    });
+    el.appendChild(T.tip);
+  });
+
+  dash.draw('ch_op', (el) => {
+    const d = dash.data('opinion'); if (!gate(el, d)) return;
+    el.replaceChildren();
+    const rows = d.data.filter((r) => r.lideres > 0);
+    const W = el.clientWidth || 320, H = Math.max(240, Math.min(460, W * 0.6));
+    const root = d3.hierarchy({ children: rows }).sum((r) => r.lideres || 0);
+    d3.treemap().size([W, H]).paddingInner(3).round(true)(root);
+    const box = document.createElement('div'); box.className = 'lh-tree'; box.style.height = H + 'px';
+    box.setAttribute('role', 'img'); box.setAttribute('aria-label', 'Treemap: ' + rows.map((r) => r.opinion + ' ' + r.lideres).join('; '));
+    const darkText = [false, true, true, false];
+    const leaves = root.leaves();
+    const fitsOf = (lf) => (lf.x1 - lf.x0) > 150 && (lf.y1 - lf.y0) > 70;
+    leaves.forEach((lf, i) => {
+      const r = lf.data; const w = lf.x1 - lf.x0, h = lf.y1 - lf.y0;
+      const t = document.createElement('div'); t.className = 'lh-tile';
+      Object.assign(t.style, { left: lf.x0 + 'px', top: lf.y0 + 'px', width: w + 'px', height: h + 'px', background: C[i % C.length], color: darkText[i % 4] ? '#0B0D1F' : '#FFFFFF' });
+      const fits = fitsOf(lf);
+      const num = document.createElement('div'); num.className = 'lh-tile-num'; num.textContent = fits ? r.lideres + ' · ' + r.pct + '%' : String(i + 1);
+      t.appendChild(num);
+      if (fits) { const txt = document.createElement('div'); txt.className = 'lh-tile-txt'; txt.textContent = r.opinion; t.appendChild(txt); }
+      box.appendChild(t);
+    });
+    el.appendChild(box);
+    const small = leaves.filter((lf) => !fitsOf(lf));
+    if (small.length) {
+      const ul = document.createElement('ul'); ul.className = 'lh-samr';
+      small.forEach((lf) => {
+        const i = leaves.indexOf(lf);
+        const li = document.createElement('li'); const sw = document.createElement('i'); sw.className = 'lh-sw'; sw.style.background = C[i % C.length];
+        const b = document.createElement('b'); b.textContent = (i + 1) + '. ' + lf.data.lideres + ' líderes · ' + lf.data.pct + '%: ';
+        li.append(sw, b, document.createTextNode(lf.data.opinion)); ul.appendChild(li);
+      });
+      el.appendChild(ul);
+    }
+  });
+
+  // ---------- comentarios ----------
+  const listaComentarios = (campo, fuente = 'comentarios') => (el) => {
+    const d = dash.data(fuente); if (!gate(el, d)) return;
+    el.replaceChildren();
+    const rows = d.data.filter((r) => r[campo]);
+    if (!rows.length) { const p = document.createElement('div'); p.className = 'lh-row-label'; p.textContent = 'No hay comentarios con contenido.'; el.appendChild(p); return; }
+    el.classList.toggle('lh-scroll', rows.length > 6);
+    rows.forEach((r) => {
+      const item = document.createElement('div'); item.className = 'lh-com';
+      const meta = document.createElement('div'); meta.className = 'lh-com-meta';
+      const rol = document.createElement('span'); rol.className = 'lh-chip'; rol.textContent = r.rol || 'Sin rol';
+      meta.appendChild(rol);
+      if (ETP.general && r.colegio) { const cg = document.createElement('span'); cg.className = 'lh-chip lh-chip-col'; cg.textContent = r.colegio; meta.prepend(cg); }
+      if (['Positivo', 'Neutral', 'Negativo'].includes(r.clasificacion)) { const c = document.createElement('span'); c.className = 'lh-chip lh-chip-' + ({ Positivo: 'pos', Neutral: 'neu', Negativo: 'neg' })[r.clasificacion]; c.textContent = r.clasificacion; meta.appendChild(c); }
+      if (r.satisfaccion) { const c = document.createElement('span'); c.className = 'lh-chip lh-chip-' + (r.nivel >= 4 ? 'pos' : (r.nivel <= 2 ? 'neg' : 'neu')); c.textContent = r.satisfaccion; meta.appendChild(c); }
+      const ul = document.createElement('ul'); ul.className = 'lh-com-list';
+      String(r[campo]).split(/\n+/).map((s) => s.replace(/^\s*([-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean)
+        .forEach((s) => { const li = document.createElement('li'); li.textContent = s; ul.appendChild(li); });
+      item.append(meta, ul); el.appendChild(item);
+    });
+  };
+  dash.draw('ch_resumen', listaComentarios('resumen'));
+  dash.draw('ch_acciones', listaComentarios('acciones'));
+  dash.draw('ch_met_com', listaComentarios('resumen', 'met_comentarios'));
+
+  // ---------- capacitación MET ----------
+  const metText = (field, fmt) => (el) => {
+    const d = dash.data('met_resumen'); if (!gate(el, d)) return;
+    const v = d.data[0]?.[field]; el.textContent = v == null ? '—' : (fmt ? fmt(v) : String(v));
+  };
+  dash.draw('k_met', metText('promedio', (v) => d3.format('.1f')(v)));
+  dash.draw('k_met_n', metText('respuestas'));
+  dash.draw('k_met_pct', metText('satisfechos_pct', (v) => v + '%'));
+  dash.draw('k_met_stars', (el) => {
+    const d = dash.data('met_resumen'); if (!gate(el, d)) return;
+    const v = d.data[0]?.promedio;
+    if (v == null) { el.textContent = '—'; return; }
+    const base = document.createElement('span'); base.className = 'lh-stars-base'; base.textContent = '★★★★★';
+    const fill = document.createElement('span'); fill.className = 'lh-stars-fill'; fill.textContent = '★★★★★';
+    fill.style.color = C[1]; fill.style.width = Math.max(0, Math.min(1, v / 5)) * 100 + '%';
+    el.replaceChildren(base, fill);
+    el.setAttribute('role', 'img'); el.setAttribute('aria-label', d3.format('.1f')(v) + ' de 5 estrellas');
+  });
+  dash.draw('ch_met_sat', (el) => {
+    const d = dash.data('met_satisfaccion'); if (!gate(el, d)) return;
+    const rows = d.data;
+    const total = rows[0]?.total || 0;
+    if (!total) { el.replaceChildren(); const p = document.createElement('div'); p.className = 'lh-row-label'; p.textContent = 'Aún no hay respuestas sobre la capacitación.'; el.appendChild(p); return; }
+    const col = (n) => n >= 4 ? C[n === 5 ? 0 : 1] : (n === 3 ? 'var(--cds-chart-muted)' : '#C2410C');
+    bars(el, rows.map((r) => ({
+      label: '★'.repeat(r.nivel) + '☆'.repeat(5 - r.nivel) + '  ' + r.etiqueta,
+      segs: [{ v: r.personas, color: col(r.nivel) }],
+      valText: r.personas + ' · ' + r.pct + '%',
+      tipLines: [r.personas + ' de ' + total + ' personas (' + r.pct + '%)']
+    })), d3.max(rows, (r) => r.personas) || 0);
+  });
+  dash.draw('ch_met_afirm', (el) => {
+    const d = dash.data('met_afirmaciones'); if (!gate(el, d)) return;
+    if (!d.data.length) { el.replaceChildren(); const p = document.createElement('div'); p.className = 'lh-row-label'; p.textContent = 'Aún no hay respuestas sobre la capacitación.'; el.appendChild(p); return; }
+    bars(el, d.data.map((r) => ({
+      label: r.afirmacion, segs: [{ v: r.pct, color: C[0] }], valText: r.personas + ' · ' + r.pct + '%',
+      tipLines: [r.personas + ' personas la eligieron', r.pct + '% de quienes respondieron esta sección']
+    })), 100);
+  });
+
+  // ---------- comparativo por colegio ----------
+  dash.draw('ch_cmp', (el) => {
+    const d = dash.data('comparativo'); if (!gate(el, d)) return;
+    el.replaceChildren();
+    const cols = [
+      ['respuestas', 'Respuestas', (r) => r.respuestas, (r) => r.docentes + ' docentes · ' + r.liderazgo + ' liderazgo', 'n'],
+      ['transformacion_pct', 'Docentes en Transformación', (r) => r.transformacion_pct, null, 'pct'],
+      ['adopcion_pct', 'Adopción percibida', (r) => r.adopcion_pct, null, 'pct'],
+      ['apple_pct', 'Apple Teacher iniciado', (r) => r.apple_pct, null, 'pct'],
+      ['internet', 'Internet (1–5)', (r) => r.internet, null, 'cinco'],
+      ['met', 'Satisfacción MET (1–5)', (r) => r.met, null, 'cinco']
+    ];
+    let orden = { k: 'colegio', dir: 1 };
+    const maxResp = d3.max(d.data, (r) => r.respuestas) || 1;
+    const wrap = document.createElement('div'); wrap.className = 'lh-cmp-wrap';
+    const table = document.createElement('table'); table.className = 'lh-cmp';
+    const pintar = () => {
+      const rows = [...d.data].sort((a, b) => {
+        const va = a[orden.k], vb = b[orden.k];
+        if (orden.k === 'colegio') return String(va).localeCompare(String(vb), 'es') * orden.dir;
+        return ((va ?? -1) - (vb ?? -1)) * orden.dir;
+      });
+      table.replaceChildren();
+      const thead = document.createElement('thead'); const trh = document.createElement('tr');
+      [['colegio', 'Colegio'], ...cols.map((c) => [c[0], c[1]])].forEach(([k, t]) => {
+        const th = document.createElement('th'); th.scope = 'col';
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = t + (orden.k === k ? (orden.dir > 0 ? ' ▲' : ' ▼') : '');
+        b.addEventListener('click', () => { orden = { k, dir: orden.k === k ? -orden.dir : (k === 'colegio' ? 1 : -1) }; pintar(); });
+        th.appendChild(b); trh.appendChild(th);
+      });
+      thead.appendChild(trh); table.appendChild(thead);
+      const tb = document.createElement('tbody');
+      rows.forEach((r) => {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th'); th.scope = 'row';
+        const slug = ETP.slugPorNombre[r.colegio];
+        if (slug) { const a = document.createElement('a'); a.href = '/ETP-Aspaen/' + slug; a.textContent = r.colegio; th.appendChild(a); }
+        else th.textContent = r.colegio;
+        const ciudad = document.createElement('span'); ciudad.className = 'lh-cmp-city'; ciudad.textContent = slug ? ETP.COLEGIOS[slug].ciudad : '';
+        th.appendChild(ciudad);
+        tr.appendChild(th);
+        cols.forEach(([k, , get, sub, tipo]) => {
+          const td = document.createElement('td'); const v = get(r);
+          const val = document.createElement('div'); val.className = 'lh-cmp-val';
+          val.textContent = v == null ? '—' : (tipo === 'pct' ? v + '%' : (tipo === 'cinco' ? d3.format('.1f')(v) : v));
+          td.appendChild(val);
+          if (v != null) {
+            const tr2 = document.createElement('div'); tr2.className = 'lh-cmp-track';
+            const bar = document.createElement('div'); bar.className = 'lh-cmp-bar';
+            const f = tipo === 'pct' ? v / 100 : (tipo === 'cinco' ? v / 5 : v / maxResp);
+            bar.style.width = Math.max(2, f * 100) + '%'; bar.style.background = tipo === 'n' ? C[2] : (tipo === 'cinco' ? C[1] : C[0]);
+            tr2.appendChild(bar); td.appendChild(tr2);
+          }
+          if (sub) { const s = document.createElement('div'); s.className = 'lh-cmp-sub'; s.textContent = sub(r); td.appendChild(s); }
+          tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+      });
+      table.appendChild(tb);
+    };
+    pintar();
+    wrap.appendChild(table); el.appendChild(wrap);
+  });
+})();
