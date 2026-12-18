@@ -65,23 +65,33 @@
 
   // ---------- textos ----------
   const SAMR = {'Presento contenidos con herramientas tecnológicas.': 'Sustitución', 'Ofrezco opciones tecnológicas para tareas y proyectos.': 'Aumento', 'Guío a los alumnos en el uso de herramientas tecnológicas.': 'Modificación', 'Promuevo el uso tecnológico para actividades imposibles sin ellas.': 'Redefinición'};
-  dash.draw('f_ini', text('fecha_inicio'));
-  dash.draw('f_fin', text('fecha_fin'));
-  dash.draw('t_resp', text('respuestas'));
-  dash.draw('t_perfil', text('perfil_top'));
-  dash.draw('t_enun', text('enunciado_top', (v) => String(v).replace(/\.$/, '')));
-  dash.draw('t_samr', (el) => {
+  // Encabezado: resultados de la aplicación posterior a la capacitación (diciembre);
+  // si un colegio aún no tiene respuestas de diciembre, muestra los de la aplicación inicial.
+  const negrita = (t) => { const b = document.createElement('b'); b.textContent = t; return b; };
+  dash.draw('h_sub', (el) => {
     const d = dash.data('resumen'); if (!gate(el, d)) return;
-    const nivel = SAMR[d.data[0]?.enunciado_top];
-    el.replaceChildren();
-    if (nivel) { el.append(', que corresponde al nivel '); const b = document.createElement('b'); b.textContent = nivel; el.append(b, ' del modelo SAMR'); }
+    const r = d.data[0] || {};
+    el.textContent = r.diciembre
+      ? 'Education Technology Profile 6.0 · aplicación posterior a la capacitación' + (r.dic_fecha_inicio ? (r.dic_fecha_inicio === r.dic_fecha_fin ? ' del ' + r.dic_fecha_inicio : ' del ' + r.dic_fecha_inicio + ' al ' + r.dic_fecha_fin) : '')
+      : 'Education Technology Profile 6.0 · aplicación inicial del ' + r.fecha_inicio + ' al ' + r.fecha_fin;
   });
-  dash.draw('t_apple', text('apple_completado'));
-  dash.draw('t_dic', (el) => {
+  dash.draw('h_take', (el) => {
     const d = dash.data('resumen'); if (!gate(el, d)) return;
-    const n = d.data[0]?.diciembre || 0;
+    const r = d.data[0] || {};
+    const dic = !!r.diciembre;
+    const perfil = dic ? r.dic_perfil_top : r.perfil_top, enun = dic ? r.dic_enunciado_top : r.enunciado_top, apple = dic ? r.dic_apple_completado : r.apple_completado;
     el.replaceChildren();
-    if (n) { el.append(' En diciembre respondieron '); const b = document.createElement('b'); b.textContent = n; el.append(b, n === 1 ? ' docente más, para el comparativo antes y después.' : ' docentes más, para el comparativo antes y después.'); }
+    if (dic) el.append('Después de la capacitación respondieron ', negrita(r.diciembre), r.diciembre === 1 ? ' docente.' : ' docentes.');
+    else el.append('En la aplicación inicial respondieron ', negrita(r.respuestas), ' personas.');
+    if (perfil) el.append(' Entre los docentes predomina el perfil ', negrita(perfil));
+    if (enun) {
+      el.append(perfil ? ', y el uso más común de la tecnología es «' : ' El uso más común de la tecnología es «', String(enun).replace(/\.$/, ''), '»');
+      const nivel = SAMR[enun]; if (nivel) el.append(', que corresponde al nivel ', negrita(nivel), ' del modelo SAMR');
+    }
+    if (perfil || enun) el.append('.');
+    el.append(' Docentes que ya completaron Apple Teacher: ', negrita(apple), '.');
+    if (dic) el.append(' En la aplicación inicial habían respondido ', negrita(r.respuestas), ' personas.');
+    else el.append(' Aún no hay respuestas de este colegio posteriores a la capacitación.');
   });
   dash.draw('k_resp', text('respuestas'));
   dash.draw('k_doc', text('docentes'));

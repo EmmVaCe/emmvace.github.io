@@ -39,6 +39,7 @@ dash.calc('resumen', {
     const provSi = prov.filter((r) => String(r.dispositivo_docentes_del_colegio).startsWith('Sí'));
     const excl = doc.filter((r) => ['uso_apple_iwork', 'uso_google_workspace', 'uso_microsoft_office'].some((k) => r[k] != null && Number(r[k]) > 1)).length;
     const fechas = respuestas.map((r) => r.fecha_recepcion || r.creado).filter(Boolean).sort();
+    const fechasDic = dic.map((r) => r.fecha_recepcion || r.creado).filter(Boolean).sort();
     const fmt = (s) => s ? new Date(s).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Mexico_City' }) : null;
     return [{
       respuestas: respuestas.length, docentes: doc.length, liderazgo: lid.length, diciembre: dic.length,
@@ -50,7 +51,11 @@ dash.calc('resumen', {
       apple_iniciado_pct: at.length ? Math.round(atIni.length / at.length * 100) : null,
       prov_colegio_pct: prov.length ? Math.round(provSi.length / prov.length * 100) : null,
       perfil_top: top(doc, 'perfil'), enunciado_top: top(doc, 'enunciado_uso'),
-      suite_excluidas: excl, fecha_inicio: fmt(fechas[0]), fecha_fin: fmt(fechas[fechas.length - 1])
+      suite_excluidas: excl, fecha_inicio: fmt(fechas[0]), fecha_fin: fmt(fechas[fechas.length - 1]),
+      // aplicación posterior a la capacitación (diciembre)
+      dic_perfil_top: top(dic, 'perfil'), dic_enunciado_top: top(dic, 'enunciado_uso'),
+      dic_apple_completado: dic.filter((r) => String(r.apple_teacher || '').startsWith('Sí')).length,
+      dic_fecha_inicio: fmt(fechasDic[0]), dic_fecha_fin: fmt(fechasDic[fechasDic.length - 1])
     }];
   }
 });
