@@ -127,12 +127,15 @@
   dash.draw('gauge_apple', (el) => {
     const d = dash.data('resumen'); if (!gate(el, d)) return;
     const r = d.data[0] || {};
-    const segs = [[r.apple_completado || 0, C[0]], [r.apple_en_proceso || 0, C[1]]];
-    const total = (r.apple_completado || 0) + (r.apple_en_proceso || 0) + (r.apple_no_comenzado || 0) || 1;
     el.replaceChildren();
+    medidor(el, r.apple_completado || 0, r.apple_en_proceso || 0, r.apple_no_comenzado || 0);
+  });
+  function medidor(el, comp, proc, no) {
+    const segs = [[comp, C[0]], [proc, C[1]]];
+    const total = comp + proc + no || 1;
     const W = 220, H = 124, R = 100, w = 18;
     const svg = d3.select(el).append('svg').attr('viewBox', `${-W / 2} ${-R - 6} ${W} ${H}`).attr('width', '100%').attr('role', 'img')
-      .attr('aria-label', 'Medidor: ' + Math.round(((r.apple_completado || 0) + (r.apple_en_proceso || 0)) / total * 100) + '% de los docentes ya iniciaron Apple Teacher');
+      .attr('aria-label', 'Medidor: ' + Math.round((comp + proc) / total * 100) + '% de los docentes ya iniciaron Apple Teacher');
     const arc = d3.arc().innerRadius(R - w).outerRadius(R).cornerRadius(2);
     const a0 = -Math.PI / 2, a1 = Math.PI / 2, span = a1 - a0;
     svg.append('path').attr('d', arc({ startAngle: a0, endAngle: a1 })).style('fill', 'var(--cds-chart-grid)');
@@ -145,7 +148,7 @@
     });
     [['0%', a0], ['100%', a1]].forEach(([t, a]) => svg.append('text').attr('x', Math.sin(a) * (R - w / 2)).attr('y', 16).attr('text-anchor', 'middle')
       .style('font-size', '11px').style('fill', 'var(--cds-text-secondary)').text(t));
-  });
+  }
 
   // ---------- docentes ----------
   dash.draw('ch_enunciado', (el) => {
@@ -597,8 +600,67 @@
     el.appendChild(T.tip);
   });
   dash.draw('ab_samr', barrasComparadas('samr', ['var(--cds-chart-muted)', C[2], C[3], C[1], C[0]], 'Modificación y Redefinición forman el grupo Transformación; Sustitución y Aumento, el grupo Mejora.'));
-  dash.draw('ab_perfil', barrasComparadas('perfil', [C[2], C[1], C[0]]));
-  dash.draw('ab_apple', barrasComparadas('apple', [C[0], C[1], 'var(--cds-chart-muted)']));
+  const sinDic = (el, d, key) => { if (!d.data[1][key].n) { const p = document.createElement('div'); p.className = 'lh-empty'; p.textContent = 'Aún no hay respuestas de diciembre de este colegio.'; el.appendChild(p); } };
+  const COL_FASE = ['var(--cds-chart-muted)', C[0]];
+
+  // Perfil de estilo: un renglón por perfil con su ícono y una barra por aplicación.
+  dash.draw('ab_perfil', (el) => {
+    const d = dash.data('antes_despues'); if (!gate(el, d)) return;
+    el.replaceChildren(); sinDic(el, d, 'perfil');
+    const T = makeTip(el);
+    const leg = document.createElement('div'); leg.className = 'lh-legend';
+    d.data.forEach((f, i) => { const s = document.createElement('span'); const sw = document.createElement('i'); sw.className = 'lh-sw'; sw.style.background = COL_FASE[i]; s.append(sw, f.fase + ' · ' + f.perfil.n + ' docentes'); leg.appendChild(s); });
+    el.appendChild(leg);
+    d.data[0].perfil.partes.forEach((p0, k) => {
+      const row = document.createElement('div'); row.className = 'lh-abp';
+      const src = ICONOS_PERFIL[p0.nombre];
+      if (src) { const img = document.createElement('img'); img.src = src; img.alt = ''; img.className = 'lh-ic'; row.appendChild(img); }
+      const body = document.createElement('div'); body.className = 'lh-abp-body';
+      const name = document.createElement('div'); name.className = 'lh-abp-name'; name.textContent = p0.nombre; body.appendChild(name);
+      d.data.forEach((f, i) => {
+        const p = f.perfil.partes[k];
+        const r = document.createElement('div'); r.className = 'lh-abp-line';
+        const lab = document.createElement('span'); lab.className = 'lh-row-label'; lab.textContent = i ? 'Diciembre' : 'Inicial';
+        const tr = document.createElement('div'); tr.className = 'lh-track';
+        const bar = document.createElement('div'); bar.className = 'lh-bar'; bar.style.width = p.pct + '%'; bar.style.background = COL_FASE[i]; tr.appendChild(bar);
+        const val = document.createElement('span'); val.className = 'lh-row-val'; val.textContent = f.perfil.n ? p.n + ' · ' + p.pct + '%' : '—';
+        r.append(lab, tr, val);
+        T.on(r, f.fase + ' · ' + p0.nombre, [p.n + ' de ' + f.perfil.n + ' docentes (' + p.pct + '%)']);
+        body.appendChild(r);
+      });
+      row.appendChild(body); el.appendChild(row);
+    });
+    el.appendChild(T.tip);
+  });
+
+  // Apple Teacher: un medidor por aplicación, como el de la sección inicial.
+  dash.draw('ab_apple', (el) => {
+    const d = dash.data('antes_despues'); if (!gate(el, d)) return;
+    el.replaceChildren(); sinDic(el, d, 'apple');
+    const leg = document.createElement('div'); leg.className = 'lh-legend';
+    [['Completado', C[0]], ['En proceso', C[1]], ['No ha comenzado', 'var(--cds-chart-grid)']].forEach(([t, c]) => { const s = document.createElement('span'); const sw = document.createElement('i'); sw.className = 'lh-sw'; sw.style.background = c; s.append(sw, t); leg.appendChild(s); });
+    el.appendChild(leg);
+    const grid = document.createElement('div'); grid.className = 'lh-ab-gauges';
+    d.data.forEach((f) => {
+      const [comp, proc, no] = f.apple.partes.map((p) => p.n);
+      const cell = document.createElement('div'); cell.className = 'lh-ab-gauge';
+      const h = document.createElement('div'); h.className = 'lh-abp-name'; h.textContent = f.fase; cell.appendChild(h);
+      const wrap = document.createElement('div'); wrap.className = 'lh-gauge-wrap';
+      const g = document.createElement('div'); g.className = 'lh-gauge';
+      const val = document.createElement('span'); val.className = 'lh-kpi-val lh-gauge-val';
+      val.textContent = f.apple.n ? Math.round((comp + proc) / f.apple.n * 100) + '%' : '—';
+      wrap.append(g, val); cell.appendChild(wrap);
+      if (f.apple.n) medidor(g, comp, proc, no); else medidor(g, 0, 0, 1);
+      const foot = document.createElement('div'); foot.className = 'lh-kpi-foot';
+      if (f.apple.n) {
+        const l1 = document.createElement('div'); l1.textContent = 'Iniciaron ' + (comp + proc) + ' de ' + f.apple.n + ' docentes';
+        const l2 = document.createElement('div'); l2.textContent = 'Completado: ' + comp + ' · En proceso: ' + proc + ' · No ha comenzado: ' + no;
+        foot.append(l1, l2);
+      } else foot.textContent = 'Sin respuestas';
+      cell.appendChild(foot); grid.appendChild(cell);
+    });
+    el.appendChild(grid);
+  });
 
   // ---------- capacitación MET ----------
   const metText = (field, fmt) => (el) => {

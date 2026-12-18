@@ -274,3 +274,15 @@ div.lh-stack.dash-skeleton{min-height:24px}
 .lh-cmp-name{display:inline-flex;align-items:center;gap:8px}
 .lh-cmp-logo{width:30px;height:30px;border-radius:50%;flex:none;background:#fff}
 .lh-cmp-city{padding-left:38px}
+
+/* antes y después: perfil con íconos y medidores Apple Teacher */
+.lh-abp{display:flex;align-items:center;gap:var(--cds-gap-md);margin-bottom:var(--cds-gap-md)}
+.lh-abp .lh-ic{height:72px;width:44px;object-fit:contain;flex:none}
+.lh-abp-body{flex:1;min-width:0}
+.lh-abp-name{font-weight:var(--cds-font-weight-medium);margin-bottom:4px}
+.lh-abp-line{display:grid;grid-template-columns:76px 1fr auto;align-items:center;gap:var(--cds-gap-sm);margin-bottom:4px;cursor:default}
+.lh-abp-line .lh-track{grid-column:auto}
+.lh-abp-line .lh-row-val{min-width:64px}
+.lh-ab-gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--cds-gap-lg)}
+.lh-ab-gauge .lh-gauge-wrap{margin-left:auto;margin-right:auto}
+.lh-ab-gauge .lh-abp-name,.lh-ab-gauge .lh-kpi-foot{text-align:center}
