@@ -11,15 +11,16 @@ dash.loader('respuestas', {
         else if (v && typeof v === 'object') v = v.name ?? null;
         o[name] = v ?? null;
       }
-      o.fase = o.rol ? 'inicial' : 'diciembre';
-      if (!o.rol) o.rol_dic = 'Docente';
+      // La aplicación de diciembre se cargó a partir del 1 de diciembre; la inicial, antes.
+      o.fase = String(o.creado || '') >= '2026-12-01' ? 'diciembre' : 'inicial';
+      if (o.fase === 'diciembre' && !o.rol) o.rol = 'Docente';
       return o;
     });
     return { rows };
   }
 });
 
-// Aplicación inicial del ETP (sep–oct, con rol) y aplicación de diciembre (docentes, sin rol).
+// Aplicación inicial del ETP (sep–oct) y aplicación de diciembre (docentes), separadas por fecha de carga.
 dash.calc('inicial', { inputs: ['respuestas'], fn: (respuestas) => respuestas.filter((r) => r.fase === 'inicial') });
 dash.calc('diciembre', { inputs: ['respuestas'], fn: (respuestas) => respuestas.filter((r) => r.fase === 'diciembre') });
 
@@ -237,8 +238,9 @@ dash.calc('comparativo', {
     const g = {}; respuestas.forEach((r) => { (g[r.institucion || 'Sin colegio'] ??= []).push(r); });
     const prom = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
     return Object.entries(g).map(([colegio, rs]) => {
-      const doc = rs.filter((r) => r.rol === 'Docente');
-      const lid = rs.filter((r) => r.rol && r.rol !== 'Docente');
+      const ini = rs.filter((r) => r.fase === 'inicial');
+      const doc = ini.filter((r) => r.rol === 'Docente');
+      const lid = ini.filter((r) => r.rol && r.rol !== 'Docente');
       const en = doc.filter((r) => r.enunciado_uso);
       const enD = rs.filter((r) => r.fase === 'diciembre' && r.enunciado_uso);
       const at = doc.filter((r) => r.apple_teacher);

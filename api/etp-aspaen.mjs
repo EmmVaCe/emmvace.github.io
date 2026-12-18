@@ -72,7 +72,7 @@ export default async function handler(req, res) {
   }
 }
 
-// Empareja cada respuesta de diciembre (sin rol) con la respuesta inicial de la misma persona
+// Empareja cada respuesta de diciembre (cargada desde el 1 de diciembre) con la respuesta inicial de la misma persona
 // en el mismo colegio, comparando el nombre normalizado. Agrega «prev_enunciado» y borra los nombres.
 const VACIAS = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'da', 'do']);
 function tokens(s) {
@@ -80,10 +80,11 @@ function tokens(s) {
     .replace(/[^a-zñ ]/g, ' ').split(/\s+/).filter((t) => t.length > 1 && !VACIAS.has(t));
 }
 function emparejar(records) {
-  const iniciales = records.filter((r) => r.cellValuesByFieldId[ROL]);
+  const esDic = (r) => String(r.createdTime || '') >= '2026-12-01';
+  const iniciales = records.filter((r) => !esDic(r));
   const usados = new Set();
   let n = 0;
-  for (const r of records.filter((x) => !x.cellValuesByFieldId[ROL])) {
+  for (const r of records.filter(esDic)) {
     const c = r.cellValuesByFieldId; const t = tokens(c[NOMBRE]);
     let mejor = null, mejorPuntos = 0;
     for (const i of iniciales) {
