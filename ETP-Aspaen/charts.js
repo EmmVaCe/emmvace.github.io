@@ -744,9 +744,9 @@
       ['transformacion_pct', 'Transformación (inicial)', (r) => r.transformacion_pct, null, 'pct'],
       ['transformacion_dic_pct', 'Transformación (dic.)', (r) => r.transformacion_dic_pct, (r) => r.diciembre + ' docentes en dic.', 'pct'],
       ['adopcion_pct', 'Adopción percibida', (r) => r.adopcion_pct, null, 'pct'],
-      ['apple_pct', 'Apple Teacher iniciado (inicial)', (r) => r.apple_pct, null, 'pct'],
-      ['apple_dic_pct', 'Apple Teacher iniciado (dic.)', (r) => r.apple_dic_pct, null, 'pct'],
-      ['met', 'Satisfacción MET (1–5)', (r) => r.met, null, 'cinco']
+      ['apple_pct', 'Apple Teacher iniciado (inicial)', (r) => r.apple_pct, null, 'gauge'],
+      ['apple_dic_pct', 'Apple Teacher iniciado (dic.)', (r) => r.apple_dic_pct, null, 'gauge'],
+      ['met', 'Satisfacción MET (1–5)', (r) => r.met, null, 'stars']
     ];
     let orden = { k: 'colegio', dir: 1 };
     const maxResp = d3.max(d.data, (r) => r.respuestas) || 1;
@@ -786,9 +786,28 @@
         cols.forEach(([k, , get, sub, tipo]) => {
           const td = document.createElement('td'); const v = get(r);
           const val = document.createElement('div'); val.className = 'lh-cmp-val';
-          val.textContent = v == null ? '—' : (tipo === 'pct' ? v + '%' : (tipo === 'cinco' ? d3.format('.1f')(v) : v));
+          val.textContent = v == null ? '—' : (tipo === 'pct' || tipo === 'gauge' ? v + '%' : (tipo === 'cinco' || tipo === 'stars' ? d3.format('.1f')(v) : v));
           td.appendChild(val);
-          if (v != null) {
+          if (v != null && tipo === 'n') {
+            // waffle: un cuadro por respuesta (docentes y liderazgo)
+            const w = document.createElement('div'); w.className = 'lh-cmp-waffle'; w.setAttribute('role', 'img');
+            w.setAttribute('aria-label', r.docentes + ' docentes y ' + r.liderazgo + ' de liderazgo');
+            for (let i = 0; i < r.respuestas; i++) { const c = document.createElement('i'); c.style.background = i < r.docentes ? C[2] : C[1]; w.appendChild(c); }
+            td.appendChild(w);
+          } else if (v != null && tipo === 'gauge') {
+            const W = 64, R = 28, sw = 7;
+            const svg = d3.select(td).append('svg').attr('class', 'lh-cmp-gauge').attr('viewBox', `${-W / 2} ${-R - 1} ${W} ${R + 3}`).attr('width', W).attr('role', 'img').attr('aria-label', 'Medidor: ' + v + '%');
+            const arc = d3.arc().innerRadius(R - sw).outerRadius(R).cornerRadius(1.5);
+            svg.append('path').attr('d', arc({ startAngle: -Math.PI / 2, endAngle: Math.PI / 2 })).style('fill', 'var(--cds-chart-grid)');
+            if (v > 0) svg.append('path').attr('d', arc({ startAngle: -Math.PI / 2, endAngle: -Math.PI / 2 + Math.PI * Math.max(0.02, v / 100) })).style('fill', C[0]);
+          } else if (v != null && tipo === 'stars') {
+            const st = document.createElement('div'); st.className = 'lh-stars lh-cmp-stars';
+            const base = document.createElement('span'); base.className = 'lh-stars-base'; base.textContent = '★★★★★';
+            const fill = document.createElement('span'); fill.className = 'lh-stars-fill'; fill.textContent = '★★★★★';
+            fill.style.color = C[1]; fill.style.width = Math.max(0, Math.min(1, v / 5)) * 100 + '%';
+            st.append(base, fill); st.setAttribute('role', 'img'); st.setAttribute('aria-label', d3.format('.1f')(v) + ' de 5 estrellas');
+            td.appendChild(st);
+          } else if (v != null) {
             const tr2 = document.createElement('div'); tr2.className = 'lh-cmp-track';
             const bar = document.createElement('div'); bar.className = 'lh-cmp-bar';
             const f = tipo === 'pct' ? v / 100 : (tipo === 'cinco' ? v / 5 : v / maxResp);

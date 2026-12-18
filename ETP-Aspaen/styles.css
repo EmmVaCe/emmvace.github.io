@@ -293,3 +293,9 @@ div.lh-stack.dash-skeleton{min-height:24px}
 .lh-cmp tbody tr.lh-cmp-group:hover{background:transparent}
 .lh-cmp tbody tr.lh-cmp-group:first-child th{padding-top:6px}
 @media (prefers-color-scheme: dark){.lh-cmp tbody tr.lh-cmp-group th{color:#9DA4FF;border-bottom-color:#6E78FF}}
+
+/* comparativo: waffle, mini medidores y estrellas */
+.lh-cmp-waffle{display:grid;grid-template-columns:repeat(10,9px);gap:2px;margin-top:6px}
+.lh-cmp-waffle i{display:block;width:9px;height:9px;border-radius:2px}
+.lh-cmp-gauge{display:block;margin-top:4px;overflow:visible}
+.lh-cmp-stars{font-size:16px;letter-spacing:1px;margin-top:4px;margin-bottom:0}
