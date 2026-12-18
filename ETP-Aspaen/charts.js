@@ -753,11 +753,14 @@
     const wrap = document.createElement('div'); wrap.className = 'lh-cmp-wrap';
     const table = document.createElement('table'); table.className = 'lh-cmp';
     const pintar = () => {
-      const rows = [...d.data].sort((a, b) => {
+      const ciudadDe = (r) => { const s = ETP.slugPorNombre[r.colegio]; return s ? ETP.COLEGIOS[s].ciudad : 'Otro'; };
+      const porValor = (a, b) => {
         const va = a[orden.k], vb = b[orden.k];
         if (orden.k === 'colegio') return String(va).localeCompare(String(vb), 'es') * orden.dir;
-        return ((va ?? -1) - (vb ?? -1)) * orden.dir;
-      });
+        return ((va ?? -1) - (vb ?? -1)) * orden.dir || String(a.colegio).localeCompare(String(b.colegio), 'es');
+      };
+      // Agrupa los colegios por ciudad (pares por localidad); el orden elegido se aplica dentro de cada ciudad.
+      const grupos = d3.groups(d.data, ciudadDe).sort((a, b) => a[0].localeCompare(b[0], 'es')).map(([ciudad, rs]) => [ciudad, [...rs].sort(porValor)]);
       table.replaceChildren();
       const thead = document.createElement('thead'); const trh = document.createElement('tr');
       [['colegio', 'Colegio'], ...cols.map((c) => [c[0], c[1]])].forEach(([k, t]) => {
@@ -768,14 +771,17 @@
       });
       thead.appendChild(trh); table.appendChild(thead);
       const tb = document.createElement('tbody');
+      grupos.forEach(([ciudad, rows]) => {
+      const gtr = document.createElement('tr'); gtr.className = 'lh-cmp-group';
+      const gth = document.createElement('th'); gth.scope = 'colgroup'; gth.colSpan = cols.length + 1;
+      gth.textContent = ciudad; const gn = document.createElement('span'); gn.textContent = ' · ' + rows.length + (rows.length === 1 ? ' colegio' : ' colegios'); gth.appendChild(gn);
+      gtr.appendChild(gth); tb.appendChild(gtr);
       rows.forEach((r) => {
         const tr = document.createElement('tr');
         const th = document.createElement('th'); th.scope = 'row';
         const slug = ETP.slugPorNombre[r.colegio];
         if (slug) { const a = document.createElement('a'); a.href = '/ETP-Aspaen/' + slug; a.className = 'lh-cmp-name'; const im = document.createElement('img'); im.src = '/ETP-Aspaen/assets/logos/' + slug + '.png'; im.alt = ''; im.className = 'lh-cmp-logo'; const sp = document.createElement('span'); sp.textContent = r.colegio; a.append(im, sp); th.appendChild(a); }
         else th.textContent = r.colegio;
-        const ciudad = document.createElement('span'); ciudad.className = 'lh-cmp-city'; ciudad.textContent = slug ? ETP.COLEGIOS[slug].ciudad : '';
-        th.appendChild(ciudad);
         tr.appendChild(th);
         cols.forEach(([k, , get, sub, tipo]) => {
           const td = document.createElement('td'); const v = get(r);
@@ -793,6 +799,7 @@
           tr.appendChild(td);
         });
         tb.appendChild(tr);
+      });
       });
       table.appendChild(tb);
     };

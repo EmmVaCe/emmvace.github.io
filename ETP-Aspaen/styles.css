@@ -286,3 +286,10 @@ div.lh-stack.dash-skeleton{min-height:24px}
 .lh-ab-gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--cds-gap-lg)}
 .lh-ab-gauge .lh-gauge-wrap{margin-left:auto;margin-right:auto}
 .lh-ab-gauge .lh-abp-name,.lh-ab-gauge .lh-kpi-foot{text-align:center}
+
+/* comparativo agrupado por ciudad */
+.lh-cmp tbody tr.lh-cmp-group th{padding:16px var(--cds-pad-sm) 6px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#00038A;border-bottom:1.5px solid #00038A;background:transparent}
+.lh-cmp tbody tr.lh-cmp-group th span{font-weight:400;letter-spacing:0;text-transform:none;color:var(--color-fg-muted)}
+.lh-cmp tbody tr.lh-cmp-group:hover{background:transparent}
+.lh-cmp tbody tr.lh-cmp-group:first-child th{padding-top:6px}
+@media (prefers-color-scheme: dark){.lh-cmp tbody tr.lh-cmp-group th{color:#9DA4FF;border-bottom-color:#6E78FF}}
