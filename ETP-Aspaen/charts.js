@@ -744,8 +744,8 @@
       ['transformacion_pct', 'Transformación (inicial)', (r) => r.transformacion_pct, null, 'pct'],
       ['transformacion_dic_pct', 'Transformación (dic.)', (r) => r.transformacion_dic_pct, (r) => r.diciembre + ' docentes en dic.', 'pct'],
       ['adopcion_pct', 'Adopción percibida', (r) => r.adopcion_pct, null, 'pct'],
-      ['apple_pct', 'Apple Teacher iniciado', (r) => r.apple_pct, null, 'pct'],
-      ['internet', 'Internet (1–5)', (r) => r.internet, null, 'cinco'],
+      ['apple_pct', 'Apple Teacher iniciado (inicial)', (r) => r.apple_pct, null, 'pct'],
+      ['apple_dic_pct', 'Apple Teacher iniciado (dic.)', (r) => r.apple_dic_pct, null, 'pct'],
       ['met', 'Satisfacción MET (1–5)', (r) => r.met, null, 'cinco']
     ];
     let orden = { k: 'colegio', dir: 1 };

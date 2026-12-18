@@ -253,6 +253,7 @@ dash.calc('comparativo', {
         transformacion_pct: en.length ? Math.round(en.filter((r) => TRANSF.includes(r.enunciado_uso)).length / en.length * 100) : null,
         adopcion_pct: adop == null ? null : Math.round(adop * 100),
         apple_pct: at.length ? Math.round(at.filter((r) => r.apple_teacher !== 'No he comenzado.').length / at.length * 100) : null,
+        apple_dic_pct: (() => { const ad = rs.filter((r) => r.fase === 'diciembre' && r.apple_teacher); return ad.length ? Math.round(ad.filter((r) => !String(r.apple_teacher).startsWith('No he')).length / ad.length * 100) : null; })(),
         internet: net == null ? null : Math.round(net * 10) / 10,
         met: met == null ? null : Math.round(met * 10) / 10
       };
